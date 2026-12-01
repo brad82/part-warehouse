@@ -3,14 +3,11 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const appRoot = fileURLToPath(new URL("../../..", import.meta.url));
-const projectRoot = path.resolve(appRoot, "..");
 
 /** Defaults for CLI flags; env vars match the API's. */
 export const config = {
   /** app.json plus one `<slug>/` folder per project, as the API lays out. */
   dataDir: process.env.DATA_DIR ?? path.join(appRoot, "data"),
-  partsIndexCsv:
-    process.env.PARTS_INDEX_CSV ?? path.join(projectRoot, "Parts Index.csv"),
   /** Built-in label templates, shared with the API. */
   labelTemplatesDir:
     process.env.LABEL_TEMPLATES_DIR ??

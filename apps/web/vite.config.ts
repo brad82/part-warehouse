@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 import { aliases } from "./aliases";
 
 // Optional HTTPS for the iPad (camera scanning needs a secure origin).
-// Put a trusted cert in parts-app/certs/ (see README) and it's picked up.
+// Put a trusted cert in parts-warehouse/certs/ (see README) and it's picked up.
 const certDir = fileURLToPath(new URL("../../certs/", import.meta.url));
 const https = existsSync(`${certDir}cert.pem`)
   ? {

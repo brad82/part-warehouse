@@ -5,7 +5,7 @@ and print data, preview STLs, scan labels, and print bag labels.
 
 ```sh
 npm install
-npm run import   # Parts Index.csv → the active project's db (re-runnable; keeps stock/print data)
+npm run import -- --csv <path>   # a parts CSV → the active project's db (re-runnable; keeps stock/print data)
 npm run dev      # API on :4000, web on http://localhost:3000, image scraper on :50051
 npm run dev:core # the same without the image scraper
 npm test && npm run typecheck && npm run lint
@@ -39,8 +39,11 @@ npm test && npm run typecheck && npm run lint
   writes `labels.pdf` (Avery 5160). Templates are stored in the db (built-ins
   from `apps/api/templates/*.json`), rendered to SVG by `packages/labels` and
   to PDF by `packages/label-pdf`, so the CLI and the web app's labels match.
-- One `import` command takes any parts CSV (e.g. `Parts Index.csv`,
-  `Purchased Parts (proposed).csv`). Required columns: Code, Module, Module
+- Box labels (one box per sub-assembly): `npm run cli -- box-labels A01 A02`
+  (or `--all`) writes `box-labels.pdf` on the bag label's DYMO 30857 badge:
+  module, name, a large QR code of the code (`A01`) and the code in big
+  text. Print by hand: `lp -d <printer> -o media=w167h288 box-labels.pdf`.
+- One `import` command takes any parts CSV, passed with `--csv`. Required columns: Code, Module, Module
   name, Sub-assembly, Sub-assembly name, Group, Group name, Part, Revision,
   Part name, Qty per build, Notes. Optional `Part type` (id or name; without
   it, existing parts keep their type and new ones are Printed) and
@@ -77,7 +80,7 @@ npm test && npm run typecheck && npm run lint
   Wi-Fi → Share → Add to Home Screen. It opens full screen like an app. The
   Mac must stay on with `npm run dev` running.
 - iPad camera scanning needs HTTPS with a cert the iPad trusts:
-  `brew install mkcert && mkcert -install`, then in `parts-app/`:
+  `brew install mkcert && mkcert -install`, then in `parts-warehouse/`:
   `mkdir certs && mkcert -cert-file certs/cert.pem -key-file certs/key.pem <mac-ip> localhost`.
   AirDrop `$(mkcert -CAROOT)/rootCA.pem` to the iPad, install the profile, and
   enable it under Settings → General → About → Certificate Trust Settings.
@@ -88,9 +91,8 @@ npm test && npm run typecheck && npm run lint
 ```sh
 cp docker-compose.override.example.yml docker-compose.override.yml   # then edit paths
 docker compose up -d --build   # http://localhost:3000 (WEB_PORT=8080 to change)
-docker compose run --rm cli import   # first run: CSV → the active project
-docker compose run --rm -v "$PWD/../Purchased Parts (proposed).csv:/import/purchased.csv:ro" \
-  cli import --csv /import/purchased.csv   # any other CSV
+docker compose run --rm -v "/path/to/parts.csv:/import/parts.csv:ro" \
+  cli import --csv /import/parts.csv   # a parts CSV → the active project
 ```
 
 - Projects live in the `parts-data` volume, not `data/`. To bring over a

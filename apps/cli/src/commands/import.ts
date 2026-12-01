@@ -1,5 +1,5 @@
 /**
- * Imports a parts CSV (`Parts Index.csv`, purchased parts, …) into SQLite.
+ * Imports a parts CSV into SQLite.
  * Re-runnable: groupings and the catalog columns of parts are upserted.
  *
  * - Core columns (code, grouping, name, qty, notes) are required.
