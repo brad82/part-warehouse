@@ -47,6 +47,18 @@ export function LabelTemplatesCard({ templates, loading, onEdit }: Props) {
       valueGetter: (_v, row) => `${row.rotation ?? 0}°`,
     },
     {
+      field: "printer",
+      headerName: "Printer",
+      flex: 1,
+      minWidth: 140,
+      renderCell: ({ row }) =>
+        row.printer ?? (
+          <Typography component="span" variant="body2" color="text.secondary">
+            Default
+          </Typography>
+        ),
+    },
+    {
       field: "actions",
       type: "actions",
       width: 60,

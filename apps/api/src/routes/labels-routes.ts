@@ -62,13 +62,14 @@ export const labelsRoutes: FastifyPluginAsyncZod<Options> = async (
     "/labels/print",
     { bodyLimit, schema: { body: labelPrintRequestSchema } },
     async (request, reply) => {
-      const printer = settings.labelPrinter();
-      if (!printer) return reply.conflict("No label printer configured");
       // One page per label: driverless queues (AirPrint/IPP Everywhere,
       // as macOS sets up a Dymo) pass the PDF through and ignore `lp -n`.
       const { copies } = request.body;
       const out = await render(request.body, copies);
       if (typeof out === "string") return reply.notFound(out);
+      // The template's own printer, else the default label printer.
+      const printer = out.template.printer ?? settings.labelPrinter();
+      if (!printer) return reply.conflict("No label printer configured");
       // The page size, so a rotated label matches its driver paper size.
       await printSystem.print(printer, out.pdf, {
         ...labelPageSize(out.template),

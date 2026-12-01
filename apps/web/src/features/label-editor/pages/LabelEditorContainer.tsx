@@ -9,6 +9,7 @@ import {
   useListLabelTemplatesQuery,
   useUpdateLabelTemplateMutation,
 } from "@features/labels";
+import { useGetLabelPrinterQuery, useListPrintersQuery } from "@features/settings";
 import { useListAttributeDefsQuery, useListPartsQuery } from "@shared/api/catalogApi";
 import { errorMessage } from "@shared/api/errors";
 import {
@@ -43,6 +44,8 @@ export default function LabelEditorContainer() {
   const parts = useListPartsQuery();
   const defs = useListAttributeDefsQuery();
   const templates = useListLabelTemplatesQuery();
+  const printers = useListPrintersQuery();
+  const defaultPrinter = useGetLabelPrinterQuery();
   const [create] = useCreateLabelTemplateMutation();
   const [update] = useUpdateLabelTemplateMutation();
   const [remove] = useDeleteLabelTemplateMutation();
@@ -92,6 +95,8 @@ export default function LabelEditorContainer() {
         <LabelEditorDataProvider
           parts={parts.data ?? EMPTY}
           fields={fields}
+          printers={printers.data ?? EMPTY}
+          defaultPrinter={defaultPrinter.data?.printer ?? null}
           onExit={() => navigate("/settings/label-printing")}
           persist={persist}
         >

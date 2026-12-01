@@ -110,6 +110,8 @@ export type LabelTemplateInput = LabelLayout & {
   name: string;
   /** Stock / printer notes shown when choosing a template. */
   description: string | null;
+  /** CUPS queue this template prints to; null or absent: the default label printer. */
+  printer?: string | null;
 };
 
 /** A stored template. Built-ins ship with the app; they can be edited, not deleted. */

@@ -11,6 +11,7 @@ export function openDb(file: string): Database.Database {
   db.pragma("foreign_keys = ON");
   db.exec(readFileSync(new URL("001_initial.sql", migrationsDir), "utf8"));
   addColumn(db, "label_templates", "rotation", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(db, "label_templates", "printer", "TEXT");
   return db;
 }
 

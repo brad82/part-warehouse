@@ -131,6 +131,7 @@ CREATE TABLE IF NOT EXISTS label_templates (
   width_mm    REAL NOT NULL,
   height_mm   REAL NOT NULL,
   rotation    INTEGER NOT NULL DEFAULT 0,  -- 0, 90 or 270: onto the printed page
+  printer     TEXT,                        -- CUPS queue; NULL: the default label printer
   elements    TEXT NOT NULL,
   builtin     INTEGER NOT NULL DEFAULT 0,
   updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))

@@ -20,6 +20,7 @@ export const metaOf = ({
   widthMm,
   heightMm,
   rotation = 0,
+  printer = null,
   builtin,
   updatedAt,
 }: LabelTemplate): TemplateMeta => ({
@@ -29,6 +30,7 @@ export const metaOf = ({
   widthMm,
   heightMm,
   rotation,
+  printer,
   builtin,
   updatedAt,
 });
@@ -88,6 +90,7 @@ export const initialState: State = {
     widthMm: 62,
     heightMm: 29,
     rotation: 0,
+    printer: null,
     builtin: false,
     updatedAt: "",
   },

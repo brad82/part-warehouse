@@ -58,6 +58,7 @@ describe("label templates routes", () => {
       id: "shelf-tag",
       builtin: false,
       description: null,
+      printer: null,
       elements: template.elements,
     });
 
@@ -71,12 +72,16 @@ describe("label templates routes", () => {
     const replaced = await app.inject({
       method: "PUT",
       url: "/label-templates/shelf-tag",
-      payload: { ...template, name: "Shelf tag (wide)", widthMm: 70 },
+      payload: { ...template, name: "Shelf tag (wide)", widthMm: 70, printer: "DYMO_Shelf" },
     });
     expect(replaced.json()).toMatchObject({
       id: "shelf-tag",
       name: "Shelf tag (wide)",
       widthMm: 70,
+      printer: "DYMO_Shelf",
+    });
+    expect((await app.inject("/label-templates/shelf-tag")).json()).toMatchObject({
+      printer: "DYMO_Shelf",
     });
 
     const del = await app.inject({

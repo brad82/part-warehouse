@@ -61,6 +61,8 @@ export const labelElementSchema = z.discriminatedUnion("type", [
 export const labelTemplateInputSchema = z.object({
   name: z.string().trim().min(1),
   description: z.string().trim().nullable().default(null),
+  /** Null: the default label printer (Settings). */
+  printer: z.string().trim().min(1).nullable().default(null),
   widthMm: sizeMm,
   heightMm: sizeMm,
   rotation: z

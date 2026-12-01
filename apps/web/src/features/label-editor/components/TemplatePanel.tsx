@@ -48,6 +48,37 @@ function LabelSettings() {
           onChange={(heightMm) => heightMm > 0 && setMeta({ heightMm })}
         />
       </div>
+    </PanelBody>
+  );
+}
+
+const DEFAULT = "";
+
+/** Which printer the label goes to, and how it turns onto the page. */
+function PrinterSettings() {
+  const meta = useSelect((select) => select(store).getMeta(), []);
+  const { setMeta } = useDispatch(store);
+  const { printers, defaultPrinter } = useLabelEditorData();
+  const printer = meta.printer ?? null;
+  const printerOptions = [
+    { value: DEFAULT, label: `Default (${defaultPrinter ?? "browser PDF"})` },
+    ...printers.map((p) => ({ value: p.name, label: p.name })),
+    // A saved printer the server can't see right now stays selectable.
+    ...(printer && !printers.some((p) => p.name === printer)
+      ? [{ value: printer, label: `${printer} (not found)` }]
+      : []),
+  ];
+  return (
+    <PanelBody title="Printer settings">
+      <SelectControl
+        __next40pxDefaultSize
+        __nextHasNoMarginBottom
+        label="Printer"
+        help="Where this label prints. Pick the printer loaded with this label's stock, or leave it on the default label printer (Settings)."
+        value={printer ?? DEFAULT}
+        options={printerOptions}
+        onChange={(value) => setMeta({ printer: value || null })}
+      />
       <div className="label-inspector__gap">
         <SelectControl
           __next40pxDefaultSize
@@ -130,12 +161,13 @@ function PrintPreview() {
   );
 }
 
-/** Template tab: label settings, preview data and the print preview. */
+/** Template tab: label settings, preview data, printer settings and the print preview. */
 export function TemplatePanel() {
   return (
     <>
       <LabelSettings />
       <PreviewData />
+      <PrinterSettings />
       <PrintPreview />
     </>
   );

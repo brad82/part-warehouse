@@ -1,6 +1,11 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useDispatch, useSelect } from "@wordpress/data";
-import type { LabelTemplate, LabelTemplateInput, Part } from "@parts-warehouse/shared";
+import type {
+  LabelTemplate,
+  LabelTemplateInput,
+  Part,
+  Printer,
+} from "@parts-warehouse/shared";
 import type { FieldOption } from "./model/CanvasContext";
 import { store } from "./store";
 
@@ -8,6 +13,10 @@ type Data = {
   parts: Part[];
   /** Part fields then attribute keys, for `{field}` tokens and QR payloads. */
   fields: FieldOption[];
+  /** The API machine's printers, for a template's own printer. */
+  printers: Printer[];
+  /** Settings' label printer, used when a template names none; null: the browser prints. */
+  defaultPrinter: string | null;
   /** Leaves the editor (unsaved-changes check is the caller's). */
   onExit: () => void;
   /** Template storage (the API). Each rejects with a readable Error. */

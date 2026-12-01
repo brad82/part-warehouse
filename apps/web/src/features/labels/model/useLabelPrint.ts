@@ -30,10 +30,12 @@ export function useLabelPrint(
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [printLabel] = usePrintLabelMutation();
-  const printer = useGetCapabilitiesQuery().data?.labelPrinter ?? null;
+  const defaultPrinter = useGetCapabilitiesQuery().data?.labelPrinter ?? null;
 
   const template =
     templates.find((t) => t.id === templateId) ?? templates[0] ?? null;
+  // The template's own printer, else the default (as the API picks).
+  const printer = template?.printer ?? defaultPrinter;
   const wantsRender = !!template && usesRender(template) && includeRender;
 
   useEffect(() => {

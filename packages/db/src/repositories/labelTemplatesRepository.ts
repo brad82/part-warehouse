@@ -14,13 +14,14 @@ type Row = {
   width_mm: number;
   height_mm: number;
   rotation: number;
+  printer: string | null;
   elements: string;
   builtin: number;
   updated_at: string;
 };
 
 const SELECT =
-  "SELECT id, name, description, width_mm, height_mm, rotation, elements, builtin, updated_at FROM label_templates";
+  "SELECT id, name, description, width_mm, height_mm, rotation, printer, elements, builtin, updated_at FROM label_templates";
 
 const toTemplate = (row: Row): LabelTemplate => ({
   id: row.id,
@@ -29,6 +30,7 @@ const toTemplate = (row: Row): LabelTemplate => ({
   widthMm: row.width_mm,
   heightMm: row.height_mm,
   rotation: row.rotation as LabelRotation,
+  printer: row.printer,
   elements: JSON.parse(row.elements) as LabelElement[],
   builtin: row.builtin === 1,
   updatedAt: row.updated_at,
@@ -76,6 +78,7 @@ export function labelTemplatesRepository(db: Database.Database) {
     width_mm: input.widthMm,
     height_mm: input.heightMm,
     rotation: input.rotation ?? 0,
+    printer: input.printer ?? null,
     elements: JSON.stringify(input.elements),
   });
 
@@ -100,8 +103,8 @@ export function labelTemplatesRepository(db: Database.Database) {
       assertNameFree(input.name);
       const id = freeId(input.name);
       db.prepare(
-        `INSERT INTO label_templates (id, name, description, width_mm, height_mm, rotation, elements)
-         VALUES (@id, @name, @description, @width_mm, @height_mm, @rotation, @elements)`,
+        `INSERT INTO label_templates (id, name, description, width_mm, height_mm, rotation, printer, elements)
+         VALUES (@id, @name, @description, @width_mm, @height_mm, @rotation, @printer, @elements)`,
       ).run({ id, ...params(input) });
       return repo.get(id)!;
     },
@@ -112,7 +115,7 @@ export function labelTemplatesRepository(db: Database.Database) {
       db.prepare(
         `UPDATE label_templates
             SET name = @name, description = @description, width_mm = @width_mm,
-                height_mm = @height_mm, rotation = @rotation, elements = @elements,
+                height_mm = @height_mm, rotation = @rotation, printer = @printer, elements = @elements,
                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
           WHERE id = @id`,
       ).run({ id, ...params(input) });
@@ -137,8 +140,8 @@ export function labelTemplatesRepository(db: Database.Database) {
     ensureBuiltins(templates: (LabelTemplateInput & { id: string })[]) {
       const insert = db.prepare(
         `INSERT OR IGNORE INTO label_templates
-           (id, name, description, width_mm, height_mm, rotation, elements, builtin)
-         VALUES (@id, @name, @description, @width_mm, @height_mm, @rotation, @elements, 1)`,
+           (id, name, description, width_mm, height_mm, rotation, printer, elements, builtin)
+         VALUES (@id, @name, @description, @width_mm, @height_mm, @rotation, @printer, @elements, 1)`,
       );
       db.transaction(() => {
         for (const t of templates) insert.run({ id: t.id, ...params(t) });
