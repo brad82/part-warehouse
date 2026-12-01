@@ -69,7 +69,7 @@ npm test && npm run typecheck && npm run lint
   Container/Provider/Page, `model/` hooks, RTK Query, MUI).
 - Labels: the API renders each label as a PDF the size of its template (bag:
   58.76×101.6mm, the DYMO LabelWriter 450's 30857 badge page). Pick the
-  printer in Settings → Printers & devices (the API machine's CUPS printers)
+  printer in Settings → Label printing (the API machine's CUPS printers)
   and Print sends labels straight to it, picking the driver's matching paper
   size. With none picked, Print opens the PDF in a new tab to print with ⌘P.
   In Docker, set `CUPS_SERVER=host.docker.internal` and share the printer on

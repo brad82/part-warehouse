@@ -12,8 +12,8 @@ import { DashboardContainer } from "@features/dashboard";
 import { LabelEditorContainer } from "@features/label-editor";
 import { PartsContainer } from "@features/parts";
 import {
+  LabelPrintingContainer,
   PreviewColoursContainer,
-  PrintersContainer,
   SettingsContainer,
   SettingsLayout,
 } from "@features/settings";
@@ -42,7 +42,7 @@ export function AppRoutes() {
       <Route path="/bom" element={<BomContainer />} />
       {/* Full-screen editor, outside the padded settings layout. */}
       <Route
-        path="/settings/label-templates"
+        path="/settings/label-templates/:id?"
         element={
           <Suspense fallback={<LinearProgress sx={{ flex: 1 }} />}>
             <LabelEditorContainer />
@@ -53,7 +53,12 @@ export function AppRoutes() {
         <Route index element={<SettingsContainer />} />
         <Route path="bom" element={<BomStructureContainer />} />
         <Route path="stl-preview" element={<PreviewColoursContainer />} />
-        <Route path="devices" element={<PrintersContainer />} />
+        <Route path="label-printing" element={<LabelPrintingContainer />} />
+        {/* Old links and bookmarks. */}
+        <Route
+          path="devices"
+          element={<Navigate to="/settings/label-printing" replace />}
+        />
       </Route>
     </Routes>
   );

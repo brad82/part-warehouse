@@ -6,7 +6,7 @@ import {
   ListItemText,
   Typography,
 } from "@mui/material";
-import { Box as BoxIcon, Network, Palette, Printer, Tag } from "lucide-react";
+import { Box as BoxIcon, Network, Palette, Printer } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 
 const SECTIONS = [
@@ -18,13 +18,8 @@ const SECTIONS = [
     icon: <Palette size={18} />,
   },
   {
-    to: "/settings/label-templates",
-    label: "Label templates",
-    icon: <Tag size={18} />,
-  },
-  {
-    to: "/settings/devices",
-    label: "Printers & devices",
+    to: "/settings/label-printing",
+    label: "Label printing",
     icon: <Printer size={18} />,
   },
 ];
