@@ -1,5 +1,6 @@
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { runBoxLabels } from "./commands/boxLabels.js";
 import { runImport } from "./commands/import.js";
 import { runLabels } from "./commands/labels.js";
 import { config, resolveDbPath } from "./config.js";
@@ -22,6 +23,14 @@ Commands:
             --query <text>  Same search as the app (code, name, group, …)
             --start <n>     First free slot, 1–30, left→right (default: 1)
             --out <path>    PDF file (default: labels.pdf)
+            --project <slug> / --db <path>  As for import
+
+  box-labels [codes…]
+            PDF of box labels, one per sub-assembly (A01…), on the bag
+            label's DYMO 30857 badge. Print with
+            lp -d <printer> -o media=w167h288 <file>.
+            --all           Every sub-assembly
+            --out <path>    PDF file (default: box-labels.pdf)
             --project <slug> / --db <path>  As for import`;
 
 const { positionals, values } = parseArgs({
@@ -33,7 +42,8 @@ const { positionals, values } = parseArgs({
     query: { type: "string" },
     template: { type: "string", default: "small" },
     start: { type: "string", default: "1" },
-    out: { type: "string", default: "labels.pdf" },
+    out: { type: "string" },
+    all: { type: "boolean", default: false },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -67,7 +77,21 @@ if (values.help) {
     query: values.query,
     start: Number(values.start),
     // npm runs scripts from apps/cli; resolve against where it was invoked.
-    outPath: path.resolve(process.env.INIT_CWD ?? process.cwd(), values.out),
+    outPath: path.resolve(process.env.INIT_CWD ?? process.cwd(), values.out ?? "labels.pdf"),
+  }).catch((err: Error) => {
+    console.error(err.message);
+    process.exitCode = 1;
+  });
+} else if (command === "box-labels") {
+  await runBoxLabels({
+    dbPath,
+    codes: args,
+    all: values.all,
+    // npm runs scripts from apps/cli; resolve against where it was invoked.
+    outPath: path.resolve(
+      process.env.INIT_CWD ?? process.cwd(),
+      values.out ?? "box-labels.pdf",
+    ),
   }).catch((err: Error) => {
     console.error(err.message);
     process.exitCode = 1;
