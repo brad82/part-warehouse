@@ -7,9 +7,10 @@ import { config, resolveDbPath } from "./config.js";
 const usage = `Usage: parts-warehouse <command> [options]
 
 Commands:
-  import    Import a parts CSV into the database (re-runnable). Extra columns
+  import --csv <path>
+            Import a parts CSV into the database (re-runnable). Extra columns
             are matched to attributes by key or label; "Part type" sets the type.
-            --csv <path>  CSV file (default: ${config.partsIndexCsv})
+            --csv <path>  CSV file (required)
             --project <slug>  Project in ${config.dataDir} (default: the
                           one active in the app)
             --db <path>   SQLite file; overrides --project
@@ -26,7 +27,7 @@ Commands:
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
-    csv: { type: "string", default: config.partsIndexCsv },
+    csv: { type: "string" },
     db: { type: "string" },
     project: { type: "string" },
     query: { type: "string" },
@@ -48,7 +49,15 @@ try {
 if (values.help) {
   console.log(usage);
 } else if (command === "import") {
-  runImport({ csvPath: values.csv, dbPath });
+  if (!values.csv) {
+    console.error(`import needs --csv <path>\n\n${usage}`);
+    process.exit(1);
+  }
+  // npm runs scripts from apps/cli; resolve against where it was invoked.
+  runImport({
+    csvPath: path.resolve(process.env.INIT_CWD ?? process.cwd(), values.csv),
+    dbPath,
+  });
 } else if (command === "labels") {
   await runLabels({
     dbPath,
