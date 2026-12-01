@@ -1,6 +1,16 @@
 import { InspectorControls } from "@wordpress/block-editor";
-import { PanelBody, SelectControl, TextControl } from "@wordpress/components";
-import type { LabelFont, LabelTextElement } from "@parts-warehouse/shared";
+import {
+  PanelBody,
+  SelectControl,
+  TextControl,
+  __experimentalToggleGroupControl as ToggleGroupControl,
+  __experimentalToggleGroupControlOption as ToggleGroupControlOption,
+} from "@wordpress/components";
+import type {
+  LabelFont,
+  LabelTextAlign,
+  LabelTextElement,
+} from "@parts-warehouse/shared";
 import { Type } from "lucide-react";
 import { LABEL_BLOCK } from "../model/convert";
 import { FieldSelect } from "./controls/FieldSelect";
@@ -48,6 +58,20 @@ function TextEdit({ attributes, setAttributes }: EditProps<LabelTextElement>) {
             options={FONTS}
             onChange={(font) => setAttributes({ font: font as LabelFont })}
           />
+          <ToggleGroupControl
+            __next40pxDefaultSize
+            __nextHasNoMarginBottom
+            isBlock
+            label="Alignment"
+            value={attributes.align ?? "left"}
+            onChange={(align) =>
+              setAttributes({ align: align as LabelTextAlign })
+            }
+          >
+            <ToggleGroupControlOption value="left" label="Left" />
+            <ToggleGroupControlOption value="center" label="Centre" />
+            <ToggleGroupControlOption value="right" label="Right" />
+          </ToggleGroupControl>
           <div className="label-inspector__grid">
             <MmControl
               label="Size (pt)"
@@ -108,6 +132,7 @@ export function registerTextBlock() {
       fontSizePt: num(8),
       lineHeight: num(3.4),
       maxLines: num(1),
+      align: str("left"),
     },
     edit: TextEdit as never,
   });

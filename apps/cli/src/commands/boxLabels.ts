@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import type Database from "better-sqlite3";
 import { groupingsRepository, openDb } from "@parts-warehouse/db";
 import { renderLabelsPdf } from "@parts-warehouse/label-pdf";
-import { labelPageSheet, measureText } from "@parts-warehouse/labels";
+import { measureText } from "@parts-warehouse/labels";
 import type { LabelLayout, Part } from "@parts-warehouse/shared";
 
 const WIDTH = 58.76;
@@ -88,7 +88,6 @@ export async function runBoxLabels({
   }
   const { pdf } = await renderLabelsPdf(boxes.map(boxAsPart), {
     template: BOX_LAYOUT,
-    sheet: labelPageSheet(BOX_LAYOUT),
   });
   writeFileSync(outPath, pdf);
   console.log(`Wrote ${boxes.length} box label${boxes.length === 1 ? "" : "s"} to ${outPath}`);

@@ -1,10 +1,9 @@
 import PDFDocument from "pdfkit";
 import SVGtoPDF from "svg-to-pdfkit";
-import { renderLabelSvg, slotPosition } from "@parts-warehouse/labels";
+import { labelPageSize, renderLabelSvg } from "@parts-warehouse/labels";
 import {
   type LabelAssets,
   type LabelLayout,
-  type LabelSheet,
   type Part,
 } from "@parts-warehouse/shared";
 
@@ -17,26 +16,29 @@ function pdfFont(family: string, bold: boolean): string {
 }
 
 /**
- * One label per part from slot `start` of `sheet` on; returns the PDF and
- * page count. `assets` gives each part's images (e.g. its render).
+ * One label per page, for label printers (Dymo, Brother) that feed a label
+ * per page. A rotated template turns onto a page of its size on its side:
+ * at 90 the label's top edge runs down the page's right side, at 270 down
+ * its left. Returns the PDF and page count. `assets` gives each part's
+ * images (e.g. its render).
  */
 export function renderLabelsPdf(
   parts: Part[],
   {
     template,
-    sheet,
-    start = 1,
     assets,
   }: {
     template: LabelLayout;
-    sheet: LabelSheet;
-    start?: number;
     assets?: (part: Part) => LabelAssets;
   },
 ): Promise<{ pdf: Buffer; pages: number }> {
+  const w = template.widthMm * MM_TO_PT;
+  const h = template.heightMm * MM_TO_PT;
+  const page = labelPageSize(template);
   const doc = new PDFDocument({
-    size: [sheet.pageWidthMm * MM_TO_PT, sheet.pageHeightMm * MM_TO_PT],
+    size: [page.widthMm * MM_TO_PT, page.heightMm * MM_TO_PT],
     margin: 0,
+    autoFirstPage: false,
     info: { Title: "Parts Warehouse labels" },
   });
   const chunks: Buffer[] = [];
@@ -45,25 +47,19 @@ export function renderLabelsPdf(
     doc.on("end", () => resolve(Buffer.concat(chunks))),
   );
 
-  let pages = 1;
-  parts.forEach((part, i) => {
-    const { page, xMm, yMm } = slotPosition(sheet, start + i);
-    while (pages <= page) {
-      doc.addPage();
-      pages++;
-    }
-    SVGtoPDF(
-      doc,
-      renderLabelSvg(template, part, assets?.(part)),
-      xMm * MM_TO_PT,
-      yMm * MM_TO_PT,
-      {
-        width: template.widthMm * MM_TO_PT,
-        height: template.heightMm * MM_TO_PT,
-        fontCallback: pdfFont,
-      },
-    );
-  });
+  for (const part of parts) {
+    doc.addPage();
+    doc.save();
+    // Label (x, y) → page: 90 is (h − y, x), 270 is (y, w − x).
+    if (template.rotation === 90) doc.transform(0, 1, -1, 0, h, 0);
+    if (template.rotation === 270) doc.transform(0, -1, 1, 0, 0, w);
+    SVGtoPDF(doc, renderLabelSvg(template, part, assets?.(part)), 0, 0, {
+      width: w,
+      height: h,
+      fontCallback: pdfFont,
+    });
+    doc.restore();
+  }
   doc.end();
-  return done.then((pdf) => ({ pdf, pages }));
+  return done.then((pdf) => ({ pdf, pages: parts.length }));
 }

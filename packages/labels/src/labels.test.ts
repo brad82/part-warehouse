@@ -3,6 +3,7 @@ import {
   labelTemplateInputSchema,
   type LabelBarcodeElement,
   type LabelLayout,
+  type LabelTextElement,
   type Part,
 } from "@parts-warehouse/shared";
 import { tidyBarcode } from "./barcodes.js";
@@ -13,10 +14,10 @@ import {
   renderElementSvg,
   renderLabelSvg,
 } from "./renderLabelSvg.js";
-import { AVERY_5160, slotPosition } from "./sheets.js";
+import { labelPageSize } from "./page.js";
 import { wrapText } from "./wrap.js";
 
-/** The shipped Small label (apps/api/templates/small.json), as a fixture. */
+/** A 66.7×25.4mm QR label (the old Avery Small label), as a fixture. */
 const SMALL_LABEL: LabelLayout = {
   widthMm: 66.675,
   heightMm: 25.4,
@@ -158,25 +159,30 @@ describe("renderLabelSvg", () => {
   it("nests the QR at its box", () => {
     expect(svg).toContain('<svg x="3" y="3.7" width="18" height="18" ');
   });
+
+  it("anchors aligned text at its box's centre or right edge", () => {
+    const text = SMALL_LABEL.elements[1] as LabelTextElement; // x 23, width 40.675
+    const aligned = (align: "left" | "center" | "right") =>
+      renderLabelSvg({ ...SMALL_LABEL, elements: [{ ...text, align }] }, part);
+    expect(aligned("left")).not.toContain("text-anchor");
+    expect(aligned("left")).toContain('<tspan x="23" ');
+    expect(aligned("center")).toContain('text-anchor="middle"');
+    expect(aligned("center")).toContain('<tspan x="43.337" ');
+    expect(aligned("right")).toContain('text-anchor="end"');
+    expect(aligned("right")).toContain('<tspan x="63.675" ');
+  });
 });
 
-describe("slotPosition", () => {
-  it("counts left to right, top to bottom, then onto the next page", () => {
-    expect(slotPosition(AVERY_5160, 1)).toEqual({
-      page: 0,
-      xMm: 4.7625,
-      yMm: 12.7,
-    });
-    expect(slotPosition(AVERY_5160, 30)).toEqual({
-      page: 0,
-      xMm: 4.7625 + 2 * 69.85,
-      yMm: 12.7 + 9 * 25.4,
-    });
-    expect(slotPosition(AVERY_5160, 31)).toEqual({
-      page: 1,
-      xMm: 4.7625,
-      yMm: 12.7,
-    });
+describe("labelPageSize", () => {
+  it("is the label's size unrotated, turned on its side at 90 and 270", () => {
+    const label = { widthMm: 88.9, heightMm: 27.69, elements: [] };
+    expect(labelPageSize(label)).toEqual({ widthMm: 88.9, heightMm: 27.69 });
+    for (const rotation of [90, 270] as const) {
+      expect(labelPageSize({ ...label, rotation })).toEqual({
+        widthMm: 27.69,
+        heightMm: 88.9,
+      });
+    }
   });
 });
 

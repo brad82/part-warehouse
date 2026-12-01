@@ -4,6 +4,7 @@ import type {
   LabelBarcodeElement,
   LabelElement,
   LabelImageElement,
+  LabelRotation,
   LabelTemplate,
   LabelTemplateInput,
   LabelTextElement,
@@ -37,6 +38,7 @@ const textElementSchema = z.object({
   fontSizePt: sizeMm,
   lineHeight: sizeMm,
   maxLines: z.number().int().min(1),
+  align: z.enum(["left", "center", "right"]).optional(),
 }) satisfies z.ZodType<LabelTextElement>;
 
 const imageElementSchema = z.object({
@@ -61,6 +63,9 @@ export const labelTemplateInputSchema = z.object({
   description: z.string().trim().nullable().default(null),
   widthMm: sizeMm,
   heightMm: sizeMm,
+  rotation: z
+    .union([z.literal(0), z.literal(90), z.literal(270)])
+    .default(0) satisfies z.ZodType<LabelRotation, z.ZodTypeDef, unknown>,
   elements: z.array(labelElementSchema),
 }) satisfies z.ZodType<LabelTemplateInput, z.ZodTypeDef, unknown>;
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { AVERY_5160, labelPageSheet } from "@parts-warehouse/labels";
 import { type LabelLayout, type Part } from "@parts-warehouse/shared";
 import { renderLabelsPdf } from "./renderLabelsPdf.js";
 
@@ -20,9 +19,11 @@ const part: Part = {
   image: null,
 };
 
-const small: LabelLayout = {
-  widthMm: 66.675,
-  heightMm: 25.4,
+// Dymo 30252, designed landscape and fed narrow edge first.
+const address: LabelLayout = {
+  widthMm: 88.9,
+  heightMm: 27.686,
+  rotation: 90,
   elements: [
     { type: "text", text: "{code}", x: 2, y: 6, width: 60, font: "sans", fontSizePt: 10, lineHeight: 4, maxLines: 1 },
   ],
@@ -44,21 +45,9 @@ const text = (pdf: Buffer) => pdf.toString("latin1");
 const pageCount = (pdf: Buffer) => text(pdf).match(/\/Type \/Page\b/g)?.length;
 
 describe("renderLabelsPdf", () => {
-  it("fills sheet slots from `start`, overflowing onto a second sheet", async () => {
-    const parts = [part, part, part];
-    const one = await renderLabelsPdf(parts, { template: small, sheet: AVERY_5160 });
-    expect(one.pdf.subarray(0, 4).toString()).toBe("%PDF");
-    expect(one.pages).toBe(1);
-
-    const two = await renderLabelsPdf(parts, { template: small, sheet: AVERY_5160, start: 29 });
-    expect(two.pages).toBe(2);
-    expect(pageCount(two.pdf)).toBe(2);
-  });
-
   it("puts one label per label-sized page", async () => {
     const { pdf, pages } = await renderLabelsPdf([part, part], {
       template: bag,
-      sheet: labelPageSheet(bag),
     });
     expect(pages).toBe(2);
     expect(pageCount(pdf)).toBe(2);
@@ -66,12 +55,16 @@ describe("renderLabelsPdf", () => {
     expect(text(pdf)).toMatch(/\/MediaBox \[0 0 166\.56\d* 288\]/);
   });
 
+  it("turns a rotated label onto a page on its side", async () => {
+    const { pdf } = await renderLabelsPdf([part], { template: address });
+    // 27.686×88.9mm in points: the driver's 30252 page (w79h252).
+    expect(text(pdf)).toMatch(/\/MediaBox \[0 0 78\.4\d* 252(\.\d+)?\]/);
+  });
+
   it("draws each part's render when given one", async () => {
-    const sheet = labelPageSheet(bag);
-    const without = await renderLabelsPdf([part], { template: bag, sheet });
+    const without = await renderLabelsPdf([part], { template: bag });
     const withRender = await renderLabelsPdf([part], {
       template: bag,
-      sheet,
       assets: () => ({ render: PNG }),
     });
     expect(text(without.pdf)).not.toContain("/Subtype /Image");

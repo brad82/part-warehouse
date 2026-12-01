@@ -58,7 +58,8 @@ describe("label editor store", () => {
       width: 920,
       height: 520,
     });
-    expect(getScale(fit)).toBeCloseTo(12, 1);
+    // 88.9mm wide in 920px less padding: 800px / 88.9mm.
+    expect(getScale(fit)).toBeCloseTo(9, 1);
     expect(getScale(reducer(fit, { type: "SET_ZOOM", zoom: 4 }))).toBe(4);
   });
 

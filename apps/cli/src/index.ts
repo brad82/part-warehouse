@@ -2,7 +2,6 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { runBoxLabels } from "./commands/boxLabels.js";
 import { runImport } from "./commands/import.js";
-import { runLabels } from "./commands/labels.js";
 import { config, resolveDbPath } from "./config.js";
 
 const usage = `Usage: parts-warehouse <command> [options]
@@ -15,15 +14,6 @@ Commands:
             --project <slug>  Project in ${config.dataDir} (default: the
                           one active in the app)
             --db <path>   SQLite file; overrides --project
-
-  labels [codes…]
-            PDF of labels on an Avery 5160 sheet (3×10, US Letter), one per
-            part: the codes given plus any parts matching --query.
-            --template <id> Label template (default: small); must fit a slot
-            --query <text>  Same search as the app (code, name, group, …)
-            --start <n>     First free slot, 1–30, left→right (default: 1)
-            --out <path>    PDF file (default: labels.pdf)
-            --project <slug> / --db <path>  As for import
 
   box-labels [codes…]
             PDF of box labels, one per sub-assembly (A01…), on the bag
@@ -39,9 +29,6 @@ const { positionals, values } = parseArgs({
     csv: { type: "string" },
     db: { type: "string" },
     project: { type: "string" },
-    query: { type: "string" },
-    template: { type: "string", default: "small" },
-    start: { type: "string", default: "1" },
     out: { type: "string" },
     all: { type: "boolean", default: false },
     help: { type: "boolean", short: "h" },
@@ -67,20 +54,6 @@ if (values.help) {
   runImport({
     csvPath: path.resolve(process.env.INIT_CWD ?? process.cwd(), values.csv),
     dbPath,
-  });
-} else if (command === "labels") {
-  await runLabels({
-    dbPath,
-    templatesDir: config.labelTemplatesDir,
-    templateId: values.template,
-    codes: args,
-    query: values.query,
-    start: Number(values.start),
-    // npm runs scripts from apps/cli; resolve against where it was invoked.
-    outPath: path.resolve(process.env.INIT_CWD ?? process.cwd(), values.out ?? "labels.pdf"),
-  }).catch((err: Error) => {
-    console.error(err.message);
-    process.exitCode = 1;
   });
 } else if (command === "box-labels") {
   await runBoxLabels({

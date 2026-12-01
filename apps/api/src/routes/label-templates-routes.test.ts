@@ -39,9 +39,10 @@ describe("label templates routes", () => {
     ]);
     const small = (await app.inject("/label-templates/small")).json();
     expect(small).toMatchObject({
-      name: "Small label",
-      widthMm: 66.675,
-      heightMm: 25.4,
+      name: "Part label",
+      widthMm: 88.9,
+      heightMm: 27.686,
+      rotation: 90,
     });
     expect(small.elements).toHaveLength(5);
   });

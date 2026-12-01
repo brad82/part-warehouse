@@ -2,16 +2,24 @@ import { useMemo } from "react";
 import {
   ComboboxControl,
   PanelBody,
+  SelectControl,
   TextControl,
   ToggleControl,
 } from "@wordpress/components";
 import { useDispatch, useSelect } from "@wordpress/data";
 import { renderLabelSvg } from "@parts-warehouse/labels";
+import type { LabelRotation } from "@parts-warehouse/shared";
 import { Svg } from "@features/labels";
 import { useLabelEditorData, useSamplePart } from "../LabelEditorDataProvider";
 import { MmControl } from "../blocks/controls/MmControl";
 import { FIELD_NAMES_PART } from "../model/fields";
 import { store } from "../store";
+
+const ROTATION_OPTIONS = [
+  { value: "0", label: "None" },
+  { value: "90", label: "90° clockwise" },
+  { value: "270", label: "90° anticlockwise" },
+];
 
 /** Size and name of the label. */
 function LabelSettings() {
@@ -38,6 +46,19 @@ function LabelSettings() {
           min={1}
           value={meta.heightMm}
           onChange={(heightMm) => heightMm > 0 && setMeta({ heightMm })}
+        />
+      </div>
+      <div className="label-inspector__gap">
+        <SelectControl
+          __next40pxDefaultSize
+          __nextHasNoMarginBottom
+          label="Print rotation"
+          help="Turns the label onto the printer's page. Use 90° or 270° for a landscape label that feeds narrow edge first (Dymo 30252)."
+          value={String(meta.rotation ?? 0)}
+          options={ROTATION_OPTIONS}
+          onChange={(value) =>
+            setMeta({ rotation: Number(value) as LabelRotation })
+          }
         />
       </div>
     </PanelBody>

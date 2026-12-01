@@ -8,10 +8,6 @@ const appRoot = fileURLToPath(new URL("../../..", import.meta.url));
 export const config = {
   /** app.json plus one `<slug>/` folder per project, as the API lays out. */
   dataDir: process.env.DATA_DIR ?? path.join(appRoot, "data"),
-  /** Built-in label templates, shared with the API. */
-  labelTemplatesDir:
-    process.env.LABEL_TEMPLATES_DIR ??
-    path.join(appRoot, "apps", "api", "templates"),
 };
 
 /** The project the API is serving, from app.json; null before its first start. */

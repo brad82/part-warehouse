@@ -87,9 +87,21 @@ describe("labels routes", () => {
       printer: "Test_Printer",
       widthMm: 58.76,
       heightMm: 101.6,
-      copies: 3,
+      copies: 1,
     });
-    expect(pdfPages(jobs[0].pdf)).toBe(1);
+    // The copies are pages: driverless queues ignore `lp -n`.
+    expect(pdfPages(jobs[0].pdf)).toBe(3);
+  });
+
+  it("prints a rotated label at its page size: small on the Dymo 30252", async () => {
+    const jobs = await start(true);
+    await app.inject({
+      method: "POST",
+      url: "/labels/print",
+      payload: { code: "A01-001-001", templateId: "small" },
+    });
+    // Designed 88.9×27.686mm, printed on the driver's 27.686×88.9mm page.
+    expect(jobs[0]).toMatchObject({ widthMm: 27.686, heightMm: 88.9 });
   });
 
   it("refuses to print without a printer", async () => {

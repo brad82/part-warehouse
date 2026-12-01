@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import type { z } from "zod";
-import { labelPageSheet } from "@parts-warehouse/labels";
+import { labelPageSize } from "@parts-warehouse/labels";
 import { labelPrintRequestSchema } from "@parts-warehouse/shared";
 import type {
   LabelTemplatesRepository,
@@ -40,7 +40,6 @@ export const labelsRoutes: FastifyPluginAsyncZod<Options> = async (
     if (!template) return "Template not found";
     const { pdf } = await renderLabelsPdf(Array(copies).fill(part), {
       template,
-      sheet: labelPageSheet(template),
       assets: () => ({ render }),
     });
     return { pdf, template };
@@ -65,14 +64,15 @@ export const labelsRoutes: FastifyPluginAsyncZod<Options> = async (
     async (request, reply) => {
       const printer = settings.labelPrinter();
       if (!printer) return reply.conflict("No label printer configured");
-      // One label; the printer makes the copies.
-      const out = await render(request.body, 1);
-      if (typeof out === "string") return reply.notFound(out);
+      // One page per label: driverless queues (AirPrint/IPP Everywhere,
+      // as macOS sets up a Dymo) pass the PDF through and ignore `lp -n`.
       const { copies } = request.body;
+      const out = await render(request.body, copies);
+      if (typeof out === "string") return reply.notFound(out);
+      // The page size, so a rotated label matches its driver paper size.
       await printSystem.print(printer, out.pdf, {
-        widthMm: out.template.widthMm,
-        heightMm: out.template.heightMm,
-        copies,
+        ...labelPageSize(out.template),
+        copies: 1,
       });
       return { printer, copies };
     },

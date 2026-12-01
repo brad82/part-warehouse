@@ -35,10 +35,11 @@ npm test && npm run typecheck && npm run lint
 - CLI: `npm run cli -- --help`. Commands use the project active in the
   app; pick another with `--project <slug>`, or any db with `--db <path>`:
   `npm run cli -- import --csv <path> --project <slug>`.
-- Label sheets: `npm run cli -- labels [codes…] --query <text> --start <1-30>`
-  writes `labels.pdf` (Avery 5160). Templates are stored in the db (built-ins
-  from `apps/api/templates/*.json`), rendered to SVG by `packages/labels` and
-  to PDF by `packages/label-pdf`, so the CLI and the web app's labels match.
+- Label templates are stored in the db (built-ins from
+  `apps/api/templates/*.json`, added only when missing), rendered to SVG by
+  `packages/labels` and to PDF by `packages/label-pdf`, one label per page.
+  A template's `rotation` (0, 90 or 270) turns a landscape design onto a
+  label that feeds narrow edge first, such as the Dymo 30252 address label.
 - Box labels (one box per sub-assembly): `npm run cli -- box-labels A01 A02`
   (or `--all`) writes `box-labels.pdf` on the bag label's DYMO 30857 badge:
   module, name, a large QR code of the code (`A01`) and the code in big
