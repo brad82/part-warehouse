@@ -165,18 +165,28 @@ function renderElement(
     el.maxLines,
   );
   if (!lines.length) return "";
+  const align = el.align ?? "left";
+  const x = +(el.x + el.width * TEXT_ALIGN[align].share).toFixed(3);
   const tspans = lines
     .map(
       (line, i) =>
-        `<tspan x="${el.x}" y="${+(el.y + i * el.lineHeight).toFixed(3)}">${escapeXml(line)}</tspan>`,
+        `<tspan x="${x}" y="${+(el.y + i * el.lineHeight).toFixed(3)}">${escapeXml(line)}</tspan>`,
     )
     .join("");
   const weight = el.font === "sans" ? "normal" : "bold";
   return (
     `<text font-family="${LABEL_FONT_FAMILY[el.font]}" font-weight="${weight}" ` +
+    (align === "left" ? "" : `text-anchor="${TEXT_ALIGN[align].anchor}" `) +
     `font-size="${+(el.fontSizePt * PT_TO_MM).toFixed(4)}" fill="#000">${tspans}</text>`
   );
 }
+
+/** Where each alignment anchors its lines: share of the width, SVG anchor. */
+const TEXT_ALIGN = {
+  left: { share: 0, anchor: "start" },
+  center: { share: 0.5, anchor: "middle" },
+  right: { share: 1, anchor: "end" },
+} as const;
 
 /** Share of the font size above the baseline (Helvetica ascender ≈ 0.72). */
 const ASCENT = 0.8;

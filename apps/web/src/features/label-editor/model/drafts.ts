@@ -20,6 +20,8 @@ export const blankDraft = () =>
     description: null,
     widthMm: 62,
     heightMm: 29,
+    rotation: 0,
+    printer: null,
     elements: [],
   });
 
@@ -33,11 +35,15 @@ export const toInput = ({
   description,
   widthMm,
   heightMm,
+  rotation = 0,
+  printer = null,
   elements,
 }: LabelTemplateInput): LabelTemplateInput => ({
   name,
   description,
   widthMm,
   heightMm,
+  rotation,
+  printer,
   elements,
 });

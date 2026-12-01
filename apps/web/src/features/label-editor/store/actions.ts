@@ -101,15 +101,19 @@ export const openTemplate =
   };
 
 /**
- * Starts a visit once the stored templates are known: opens the first
- * (built-ins come first) or, with none, a blank draft.
+ * Starts a visit once the stored templates are known: opens `openId`, else
+ * the first (built-ins come first) or, with none, a blank draft.
  */
 export const initialize =
-  (saved: LabelTemplate[]): Thunk =>
+  (saved: LabelTemplate[], openId?: string): Thunk =>
   ({ dispatch }) => {
     registerLabelBlocks();
     dispatch({ type: "SET_SAVED", saved });
-    dispatch(openTemplate(saved[0] ?? blankDraft()));
+    dispatch(
+      openTemplate(
+        saved.find((t) => t.id === openId) ?? saved[0] ?? blankDraft(),
+      ),
+    );
     dispatch({ type: "READY" });
   };
 

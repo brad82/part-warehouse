@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Alert, Box, LinearProgress } from "@mui/material";
 import { useDispatch, useSelect } from "@wordpress/data";
 import type { LabelTemplateInput } from "@parts-warehouse/shared";
@@ -9,6 +9,7 @@ import {
   useListLabelTemplatesQuery,
   useUpdateLabelTemplateMutation,
 } from "@features/labels";
+import { useGetLabelPrinterQuery, useListPrintersQuery } from "@features/settings";
 import { useListAttributeDefsQuery, useListPartsQuery } from "@shared/api/catalogApi";
 import { errorMessage } from "@shared/api/errors";
 import {
@@ -34,14 +35,17 @@ async function unwrap<T>(
 }
 
 /**
- * Settings → Label templates. The only place the feature calls RTK Query or
+ * Settings → Label printing → edit a template. The only place the feature calls RTK Query or
  * the router; default export for React.lazy (Gutenberg is a large chunk).
  */
 export default function LabelEditorContainer() {
   const navigate = useNavigate();
+  const { id: openId } = useParams();
   const parts = useListPartsQuery();
   const defs = useListAttributeDefsQuery();
   const templates = useListLabelTemplatesQuery();
+  const printers = useListPrintersQuery();
+  const defaultPrinter = useGetLabelPrinterQuery();
   const [create] = useCreateLabelTemplateMutation();
   const [update] = useUpdateLabelTemplateMutation();
   const [remove] = useDeleteLabelTemplateMutation();
@@ -58,12 +62,13 @@ export default function LabelEditorContainer() {
     reset();
   }, [reset]);
 
-  // Open the first template once they load; later loads refresh the list.
+  // Open the chosen (else first) template once they load; later loads
+  // refresh the list.
   useEffect(() => {
     if (!templates.data) return;
     if (ready) setSaved(templates.data);
-    else void initialize(templates.data);
-  }, [templates.data, ready, initialize, setSaved]);
+    else void initialize(templates.data, openId);
+  }, [templates.data, ready, initialize, setSaved, openId]);
 
   const persist: TemplatePersistence = useMemo(
     () => ({
@@ -90,7 +95,9 @@ export default function LabelEditorContainer() {
         <LabelEditorDataProvider
           parts={parts.data ?? EMPTY}
           fields={fields}
-          onExit={() => navigate("/settings")}
+          printers={printers.data ?? EMPTY}
+          defaultPrinter={defaultPrinter.data?.printer ?? null}
+          onExit={() => navigate("/settings/label-printing")}
           persist={persist}
         >
           <LabelEditorPage />

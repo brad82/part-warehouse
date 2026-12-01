@@ -20,7 +20,10 @@ async function start(withPrinter: boolean) {
   });
   const jobs: Job[] = [];
   const printSystem: PrintSystem = {
-    listPrinters: async () => [{ name: "Test_Printer", enabled: true, status: "idle" }],
+    listPrinters: async () => [
+      { name: "Test_Printer", enabled: true, status: "idle" },
+      { name: "Small_Printer", enabled: true, status: "idle" },
+    ],
     print: async (printer, pdf, opts) => void jobs.push({ printer, pdf, ...opts }),
   };
   app = await buildServer({ db, printSystem, logger: false });
@@ -87,9 +90,62 @@ describe("labels routes", () => {
       printer: "Test_Printer",
       widthMm: 58.76,
       heightMm: 101.6,
-      copies: 3,
+      copies: 1,
     });
-    expect(pdfPages(jobs[0].pdf)).toBe(1);
+    // The copies are pages: driverless queues ignore `lp -n`.
+    expect(pdfPages(jobs[0].pdf)).toBe(3);
+  });
+
+  it("prints a rotated label at its page size: small on the Dymo 30252", async () => {
+    const jobs = await start(true);
+    await app.inject({
+      method: "POST",
+      url: "/labels/print",
+      payload: { code: "A01-001-001", templateId: "small" },
+    });
+    // Designed 88.9×27.686mm, printed on the driver's 27.686×88.9mm page.
+    expect(jobs[0]).toMatchObject({ widthMm: 27.686, heightMm: 88.9 });
+  });
+
+  /** Gives the small template its own printer. */
+  const routeSmallTo = async (printer: string | null) => {
+    const small = (await app.inject("/label-templates/small")).json();
+    const { name, description, widthMm, heightMm, rotation, elements } = small;
+    await app.inject({
+      method: "PUT",
+      url: "/label-templates/small",
+      payload: { name, description, widthMm, heightMm, rotation, elements, printer },
+    });
+  };
+
+  it("prints to the template's own printer over the default", async () => {
+    const jobs = await start(true);
+    await routeSmallTo("Small_Printer");
+    const res = await app.inject({
+      method: "POST",
+      url: "/labels/print",
+      payload: { code: "A01-001-001", templateId: "small" },
+    });
+    expect(res.json()).toEqual({ printer: "Small_Printer", copies: 1 });
+    // Other templates still use the default.
+    await app.inject({
+      method: "POST",
+      url: "/labels/print",
+      payload: { code: "A01-001-001", templateId: "bag" },
+    });
+    expect(jobs.map((j) => j.printer)).toEqual(["Small_Printer", "Test_Printer"]);
+  });
+
+  it("prints to the template's printer with no default set", async () => {
+    const jobs = await start(false);
+    await routeSmallTo("Small_Printer");
+    const res = await app.inject({
+      method: "POST",
+      url: "/labels/print",
+      payload: { code: "A01-001-001", templateId: "small" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(jobs[0].printer).toBe("Small_Printer");
   });
 
   it("refuses to print without a printer", async () => {
