@@ -7,12 +7,13 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { BomContainer } from "@features/bom";
+import { BomContainer, BomStructureContainer } from "@features/bom";
 import { DashboardContainer } from "@features/dashboard";
 import { LabelEditorContainer } from "@features/label-editor";
+import { LocationDetailContainer, LocationsContainer } from "@features/locations";
 import { PartsContainer } from "@features/parts";
 import {
-  BomStructureContainer,
+  LabelPrintingContainer,
   PreviewColoursContainer,
   SettingsContainer,
   SettingsLayout,
@@ -40,9 +41,11 @@ export function AppRoutes() {
       <Route path="/dashboard" element={<Navigate to="/" replace />} />
       <Route path="/catalog" element={<LegacyCatalogRedirect />} />
       <Route path="/bom" element={<BomContainer />} />
+      <Route path="/locations" element={<LocationsContainer />} />
+      <Route path="/locations/:id" element={<LocationDetailContainer />} />
       {/* Full-screen editor, outside the padded settings layout. */}
       <Route
-        path="/settings/label-templates"
+        path="/settings/label-templates/:id?"
         element={
           <Suspense fallback={<LinearProgress sx={{ flex: 1 }} />}>
             <LabelEditorContainer />
@@ -53,6 +56,12 @@ export function AppRoutes() {
         <Route index element={<SettingsContainer />} />
         <Route path="bom" element={<BomStructureContainer />} />
         <Route path="stl-preview" element={<PreviewColoursContainer />} />
+        <Route path="label-printing" element={<LabelPrintingContainer />} />
+        {/* Old links and bookmarks. */}
+        <Route
+          path="devices"
+          element={<Navigate to="/settings/label-printing" replace />}
+        />
       </Route>
     </Routes>
   );

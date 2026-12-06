@@ -1,4 +1,5 @@
-import { tidyBarcode, type LabelElement } from "@parts-warehouse/shared";
+import { tidyBarcode } from "@parts-warehouse/labels";
+import { type LabelElement } from "@parts-warehouse/shared";
 
 /** Block names, one per label element type. */
 export const LABEL_BLOCK = {
@@ -30,13 +31,16 @@ export function elementToBlock(el: LabelElement): {
 
 /**
  * Null for blocks that aren't label elements. Barcodes drop the options
- * their format doesn't use (blocks carry every option's default).
+ * their format doesn't use, and text its default "left" alignment (blocks
+ * carry every option's default).
  */
 export function blockToElement(block: BlockLike): LabelElement | null {
   const type = TYPE_BY_NAME[block.name];
   if (!type) return null;
   const el = { type, ...block.attributes } as LabelElement;
-  return el.type === "barcode" ? tidyBarcode(el) : el;
+  if (el.type === "barcode") return tidyBarcode(el);
+  if (el.type === "text" && (el.align ?? "left") === "left") delete el.align;
+  return el;
 }
 
 /**

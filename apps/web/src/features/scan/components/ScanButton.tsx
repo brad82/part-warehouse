@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { Box, Button } from "@mui/material";
+import { Alert, Box, Button } from "@mui/material";
 import { alpha, type Theme } from "@mui/material/styles";
 import { ScanLine } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useLazyGetPartQuery } from "@features/parts";
+import type { Location } from "@parts-warehouse/shared";
+import { useLazyGetPartQuery } from "@shared/api/catalogApi";
+import { errorMessage } from "@shared/api/errors";
+import { useLazyGetLocationQuery, usePutAwayMutation } from "@features/locations";
 import { ScanDialog } from "./ScanDialog";
 
 const scanStyles = {
@@ -27,11 +30,43 @@ const scanStyles = {
   label: { display: { xs: "none", sm: "inline" } },
 };
 
-/** App-bar entry point. Owns the dialog's open state and the part lookup. */
+/**
+ * App-bar entry point. Owns the dialog's open state and lookups.
+ *
+ * A part scan opens the part. A location scan starts putting away: every
+ * part scanned after it moves into that location, until another location
+ * is scanned or Stop is pressed.
+ */
 export function ScanButton() {
   const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<Location | null>(null);
+  const [moved, setMoved] = useState<string | null>(null);
   const navigate = useNavigate();
   const [getPart] = useLazyGetPartQuery();
+  const [getLocation] = useLazyGetLocationQuery();
+  const [putAway] = usePutAwayMutation();
+
+  const close = () => {
+    setOpen(false);
+    setTarget(null);
+    setMoved(null);
+  };
+
+  const status = target ? (
+    <Alert
+      severity="info"
+      sx={{ mb: 2 }}
+      action={
+        <Button color="inherit" size="small" onClick={() => setTarget(null)}>
+          Stop
+        </Button>
+      }
+    >
+      Putting away into <strong>{target.name}</strong> ({target.id}). Scan parts
+      to move them here.
+      {moved ? <Box sx={{ mt: 0.5 }}>{moved}</Box> : null}
+    </Alert>
+  ) : null;
 
   return (
     <>
@@ -49,13 +84,39 @@ export function ScanButton() {
       </Button>
       <ScanDialog
         open={open}
-        onClose={() => setOpen(false)}
-        lookup={async (code) => (await getPart(code)).isSuccess}
-        onFound={(code) => {
-          setOpen(false);
-          navigate(`/viewer/${code}`);
+        onClose={close}
+        title={target ? "Put away parts" : "Scan a label"}
+        status={status}
+        lookup={async ({ kind, code }) =>
+          kind === "part"
+            ? (await getPart(code)).isSuccess
+            : (await getLocation(code)).isSuccess
+        }
+        onFound={async ({ kind, code }) => {
+          if (kind === "location") {
+            const location = (await getLocation(code, true)).data!;
+            setTarget(location);
+            setMoved(null);
+            return;
+          }
+          if (!target) {
+            close();
+            navigate(`/viewer/${code}`);
+            return;
+          }
+          const result = await putAway({ id: target.id, code });
+          if ("error" in result) {
+            throw new Error(errorMessage(result.error, `Couldn't move ${code}.`)!);
+          }
+          const { part, from } = result.data;
+          setMoved(
+            from?.id === target.id
+              ? `${part.code} ${part.name} is already here.`
+              : `Moved ${part.code} ${part.name}${from ? ` from ${from.name} (${from.id})` : ""}.`,
+          );
         }}
       />
     </>
   );
 }
+

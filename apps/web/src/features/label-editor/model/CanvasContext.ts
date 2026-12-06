@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { LabelAssets, Part } from "@parts-warehouse/shared";
+import type { LabelAssets, LabelData } from "@parts-warehouse/shared";
 
 export type FieldOption = { value: string; label: string };
 
@@ -11,10 +11,10 @@ export type FieldOption = { value: string; label: string };
 export type CanvasEnv = {
   /** Canvas pixels per millimetre. */
   scale: number;
-  /** Part the canvas renders (or `FIELD_NAMES_PART`). */
-  part: Part;
+  /** Part or location the canvas renders (or `FIELD_NAMES_PART`). */
+  part: LabelData;
   assets: LabelAssets;
-  /** Part fields then attribute keys, for `{field}` tokens and QR payloads. */
+  /** The template subject's fields, for `{field}` tokens and QR payloads. */
   fields: FieldOption[];
 };
 

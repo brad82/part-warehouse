@@ -7,6 +7,16 @@ export const partCodeSchema = z
   .string()
   .regex(new RegExp(`^${PART_CODE_PATTERN.source}$`), "Invalid part code");
 
+/**
+ * Storage location ID: LOC- and at least four digits. Never matches a part
+ * code, so a scan tells the two apart.
+ */
+export const LOCATION_CODE_PATTERN = /LOC-\d{4,}/;
+
+export const locationIdSchema = z
+  .string()
+  .regex(new RegExp(`^${LOCATION_CODE_PATTERN.source}$`), "Invalid location ID");
+
 export const partStatusSchema = z.enum(["planned", "completed"]);
 
 export const taxonomySchema = z.enum(["module", "subassembly", "group"]);
@@ -128,7 +138,11 @@ export const partImageSchema = z.object({
 });
 
 /** Optional modules the API has (GET /capabilities). */
-export const capabilitiesSchema = z.object({ imageScraper: z.boolean() });
+export const capabilitiesSchema = z.object({
+  imageScraper: z.boolean(),
+  /** CUPS queue labels print to from the API; null: the browser prints. */
+  labelPrinter: z.string().nullable(),
+});
 
 export const partImageSelectSchema = z.object({ url: z.string().url() });
 
@@ -148,6 +162,9 @@ export const partSchema = z.object({
   source: z.string(),
   updatedAt: z.string(),
   image: partImageSchema.nullable(),
+  /** Where the part is stored, if anywhere. */
+  locationId: locationIdSchema.nullable(),
+  locationName: z.string().nullable(),
 });
 
 /**
@@ -164,6 +181,7 @@ export const partUpdateSchema = partSchema
     notes: true,
     onHand: true,
     status: true,
+    locationId: true,
   })
   .extend({
     attributes: z.record(z.string(), attributeValueSchema.nullable()),
@@ -191,6 +209,39 @@ export const groupingIdParamsSchema = z.object({ id: z.string() });
 export const partTypeIdParamsSchema = z.object({ id: z.string() });
 export const attributeIdParamsSchema = z.object({ id: z.coerce.number().int() });
 
+/** A place parts are kept: a box, a drawer, a shelf bin. */
+export const locationSchema = z.object({
+  id: locationIdSchema,
+  name: z.string(),
+  notes: z.string().nullable(),
+  /** Parts stored here. */
+  partCount: z.number().int().nonnegative(),
+  updatedAt: z.string(),
+});
+
+export const locationCreateSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  notes: z.string().trim().nullable().optional(),
+});
+
+export const locationUpdateSchema = locationCreateSchema.partial();
+
+export const locationIdParamsSchema = z.object({ id: locationIdSchema });
+
+/** Moves a part into a location (by scan or by picking it). */
+export const locationPutAwaySchema = z.object({ code: partCodeSchema });
+
+export type Location = z.infer<typeof locationSchema>;
+export type LocationCreate = z.infer<typeof locationCreateSchema>;
+export type LocationUpdate = z.infer<typeof locationUpdateSchema>;
+/** A location and the parts stored in it. */
+export type LocationDetail = Location & { parts: Part[] };
+/** A part just put away, and where it was before (null: nowhere). */
+export type PutAwayResult = {
+  part: Part;
+  from: { id: string; name: string } | null;
+};
+
 export type PartStatus = z.infer<typeof partStatusSchema>;
 export type Taxonomy = z.infer<typeof taxonomySchema>;
 export type Grouping = z.infer<typeof groupingSchema>;
@@ -199,6 +250,23 @@ export type GroupingCreate = z.infer<typeof groupingCreateSchema>;
 export type Part = z.infer<typeof partSchema>;
 export type PartImage = z.infer<typeof partImageSchema>;
 export type Capabilities = z.infer<typeof capabilitiesSchema>;
+
+/** A printer the API's machine can print to (a CUPS queue). */
+export const printerSchema = z.object({
+  name: z.string(),
+  /** False when CUPS has the queue paused or disabled. */
+  enabled: z.boolean(),
+  /** CUPS's status line, e.g. "idle" or "Out of labels." */
+  status: z.string(),
+});
+
+export const labelPrinterSettingSchema = z.object({
+  /** CUPS queue name; null: the browser prints labels. */
+  printer: z.string().min(1).nullable(),
+});
+
+export type Printer = z.infer<typeof printerSchema>;
+export type LabelPrinterSetting = z.infer<typeof labelPrinterSettingSchema>;
 export type PartUpdate = z.infer<typeof partUpdateSchema>;
 export type PartCreate = z.infer<typeof partCreateSchema>;
 export type PartType = z.infer<typeof partTypeSchema>;
@@ -209,3 +277,25 @@ export type AttributeDef = z.infer<typeof attributeDefSchema>;
 export type AttributeDefCreate = z.infer<typeof attributeDefCreateSchema>;
 export type AttributeDefUpdate = z.infer<typeof attributeDefUpdateSchema>;
 export type AttributeValue = z.infer<typeof attributeValueSchema>;
+
+/** A project: its own db, part images and model files under data/<slug>/. */
+export const projectSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+});
+
+export const projectListSchema = z.object({
+  /** Slug of the project the API is serving. */
+  active: z.string(),
+  projects: z.array(projectSchema),
+});
+
+export const projectCreateSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+
+export const projectActivateSchema = z.object({ slug: z.string().min(1) });
+
+export type Project = z.infer<typeof projectSchema>;
+export type ProjectList = z.infer<typeof projectListSchema>;
+export type ProjectCreate = z.infer<typeof projectCreateSchema>;

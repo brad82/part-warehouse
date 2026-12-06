@@ -5,7 +5,7 @@ import {
 } from "@parts-warehouse/shared";
 import type { LabelTemplatesRepository } from "@parts-warehouse/db";
 
-/** Label templates: made in the label editor, printed by web and CLI. */
+/** Label templates: made in the label editor, printed by the web app. */
 export const labelTemplatesRoutes: FastifyPluginAsyncZod<{
   templates: LabelTemplatesRepository;
 }> = async (app, { templates }) => {

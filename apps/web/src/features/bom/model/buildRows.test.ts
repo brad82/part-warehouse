@@ -23,6 +23,8 @@ const part: Part = {
   source: "csv",
   updatedAt: "2026-10-16T00:00:00.000Z",
   image: null,
+  locationId: null,
+  locationName: null,
 };
 
 describe("buildRows", () => {

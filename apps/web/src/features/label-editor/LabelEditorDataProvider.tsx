@@ -1,13 +1,24 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useDispatch, useSelect } from "@wordpress/data";
-import type { LabelTemplate, LabelTemplateInput, Part } from "@parts-warehouse/shared";
+import type {
+  LabelData,
+  LabelTemplate,
+  LabelTemplateInput,
+  Part,
+  Printer,
+} from "@parts-warehouse/shared";
 import type { FieldOption } from "./model/CanvasContext";
+import { SAMPLE_LOCATION } from "./model/fields";
 import { store } from "./store";
 
 type Data = {
   parts: Part[];
   /** Part fields then attribute keys, for `{field}` tokens and QR payloads. */
   fields: FieldOption[];
+  /** The API machine's printers, for a template's own printer. */
+  printers: Printer[];
+  /** Settings' label printer, used when a template names none; null: the browser prints. */
+  defaultPrinter: string | null;
   /** Leaves the editor (unsaved-changes check is the caller's). */
   onExit: () => void;
   /** Template storage (the API). Each rejects with a readable Error. */
@@ -54,12 +65,19 @@ export function useLabelEditorData(): Data {
   return data;
 }
 
-/** The sample part's record, if parts have loaded. */
-export function useSamplePart(): Part | null {
+/**
+ * The sample part's record, if parts have loaded; a sample location for a
+ * location template.
+ */
+export function useSamplePart(): LabelData | null {
   const { parts } = useLabelEditorData();
-  const partCode = useSelect(
-    (select) => select(store).getSample().partCode,
+  const { partCode, subject } = useSelect(
+    (select) => ({
+      partCode: select(store).getSample().partCode,
+      subject: select(store).getMeta().subject,
+    }),
     [],
   );
+  if (subject === "location") return SAMPLE_LOCATION;
   return parts.find((p) => p.code === partCode) ?? null;
 }

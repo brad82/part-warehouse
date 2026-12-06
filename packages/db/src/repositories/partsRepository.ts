@@ -4,14 +4,12 @@ import {
   parseAttributeValue,
   type AttributeDef,
   type AttributeValue,
-  type Grouping,
-  type GroupingCreate,
-  type GroupingUpdate,
   type Part,
   type PartCreate,
   type PartUpdate,
 } from "@parts-warehouse/shared";
 import { DomainError } from "../errors.js";
+import type { GroupingRow } from "./groupingsRepository.js";
 import { toPartImage, type PartImageRow } from "./partImagesRepository.js";
 
 type PartRow = {
@@ -26,15 +24,10 @@ type PartRow = {
   on_hand: number;
   status: Part["status"];
   source: string;
+  location_id: string | null;
+  /** Joined from locations. */
+  location_name: string | null;
   updated_at: string;
-};
-
-type GroupingRow = {
-  id: string;
-  taxonomy: Grouping["taxonomy"];
-  name: string;
-  revision: number;
-  parent_id: string | null;
 };
 
 type AttributeRow = {
@@ -66,16 +59,8 @@ function toPart(
     source: row.source,
     updatedAt: row.updated_at,
     image: image ? toPartImage(image) : null,
-  };
-}
-
-function toGrouping(row: GroupingRow): Grouping {
-  return {
-    id: row.id,
-    taxonomy: row.taxonomy,
-    name: row.name,
-    revision: row.revision,
-    parentId: row.parent_id,
+    locationId: row.location_id,
+    locationName: row.location_name,
   };
 }
 
@@ -88,7 +73,14 @@ const partUpdateColumns: Record<Exclude<keyof PartUpdate, "attributes">, string>
   notes: "notes",
   onHand: "on_hand",
   status: "status",
+  locationId: "location_id",
 };
+
+/** Parts with their location's name. */
+const SELECT_PARTS = `
+  SELECT p.*, l.name AS location_name
+    FROM parts p
+    LEFT JOIN locations l ON l.id = p.location_id`;
 
 const SELECT_ATTRIBUTES = `
   SELECT pa.part_code, d.key, d.data_type, pa.value
@@ -106,11 +98,17 @@ function foldAttributes(rows: AttributeRow[]): Map<string, Attributes> {
   return byPart;
 }
 
-/** All SQL for parts and groupings. Routes never touch the db directly. */
+/** All SQL for parts. Routes never touch the db directly. */
 export function partsRepository(db: Database.Database) {
   const assertPartType = (id: string) => {
     if (!db.prepare("SELECT 1 FROM part_types WHERE id = ?").get(id)) {
       throw new DomainError(400, `Unknown part type "${id}"`);
+    }
+  };
+
+  const assertLocation = (id: string) => {
+    if (!db.prepare("SELECT 1 FROM locations WHERE id = ?").get(id)) {
+      throw new DomainError(400, `Unknown location "${id}"`);
     }
   };
 
@@ -169,7 +167,7 @@ export function partsRepository(db: Database.Database) {
         toPart(row, attributes.get(row.code), images.get(row.code));
       if (!q) {
         return db
-          .prepare<[], PartRow>("SELECT * FROM parts ORDER BY code")
+          .prepare<[], PartRow>(`${SELECT_PARTS} ORDER BY p.code`)
           .all()
           .map(withAttributes);
       }
@@ -178,10 +176,11 @@ export function partsRepository(db: Database.Database) {
       const like = `%${q}%`;
       return db
         .prepare<{ like: string }, PartRow>(
-          `SELECT p.* FROM parts p
+          `${SELECT_PARTS}
              JOIN groupings g ON g.id = p.group_id
              LEFT JOIN groupings s ON s.id = g.parent_id
             WHERE p.code LIKE @like OR p.name LIKE @like OR p.notes LIKE @like
+               OR p.location_id LIKE @like OR l.name LIKE @like
                OR g.name LIKE @like OR s.name LIKE @like
                OR EXISTS (SELECT 1 FROM part_attributes pa
                            WHERE pa.part_code = p.code AND pa.value LIKE @like)
@@ -193,7 +192,7 @@ export function partsRepository(db: Database.Database) {
 
     getPart(code: string): Part | null {
       const row = db
-        .prepare<[string], PartRow>("SELECT * FROM parts WHERE code = ?")
+        .prepare<[string], PartRow>(`${SELECT_PARTS} WHERE p.code = ?`)
         .get(code);
       if (!row) return null;
       const attributes = foldAttributes(
@@ -211,6 +210,7 @@ export function partsRepository(db: Database.Database) {
       if (!this.getPart(code)) return null;
       const { attributes, ...core } = update;
       if (core.partTypeId !== undefined) assertPartType(core.partTypeId);
+      if (core.locationId) assertLocation(core.locationId);
       const entries = Object.entries(core).filter(
         ([, value]) => value !== undefined,
       ) as [Exclude<keyof PartUpdate, "attributes">, unknown][];
@@ -260,70 +260,6 @@ export function partsRepository(db: Database.Database) {
         .get(groupId)!;
       const next = (max ?? 0) + 1;
       return next > 99 ? null : String(next).padStart(2, "0");
-    },
-
-    listGroupings(): Grouping[] {
-      return db
-        .prepare<[], GroupingRow>("SELECT * FROM groupings ORDER BY id")
-        .all()
-        .map(toGrouping);
-    },
-
-    updateGrouping(id: string, update: GroupingUpdate): Grouping | null {
-      db.prepare(
-        `UPDATE groupings
-            SET name = COALESCE(@name, name),
-                revision = COALESCE(@revision, revision)
-          WHERE id = @id`,
-      ).run({ name: update.name ?? null, revision: update.revision ?? null, id });
-      const row = db
-        .prepare<[string], GroupingRow>("SELECT * FROM groupings WHERE id = ?")
-        .get(id);
-      return row ? toGrouping(row) : null;
-    },
-
-    /** Adds a module, sub-assembly or group under the level above it. */
-    createGrouping(input: GroupingCreate): Grouping {
-      const getRow = db.prepare<[string], GroupingRow>("SELECT * FROM groupings WHERE id = ?");
-      if (getRow.get(input.id)) {
-        throw new DomainError(409, `${input.id} already exists`);
-      }
-      if (input.parentId !== null) {
-        const parent = getRow.get(input.parentId);
-        const expected = input.taxonomy === "group" ? "subassembly" : "module";
-        if (parent?.taxonomy !== expected) {
-          throw new DomainError(400, `Unknown ${expected} "${input.parentId}"`);
-        }
-      }
-      db.prepare(
-        `INSERT INTO groupings (id, taxonomy, name, revision, parent_id)
-         VALUES (@id, @taxonomy, @name, 0, @parentId)`,
-      ).run(input);
-      return toGrouping(getRow.get(input.id)!);
-    },
-
-    /** Deletes an empty grouping. False when it doesn't exist. */
-    deleteGrouping(id: string): boolean {
-      const { children, parts } = db
-        .prepare<[string, string], { children: number; parts: number }>(
-          `SELECT (SELECT COUNT(*) FROM groupings WHERE parent_id = ?) AS children,
-                  (SELECT COUNT(*) FROM parts WHERE group_id = ?) AS parts`,
-        )
-        .get(id, id)!;
-      if (children > 0 || parts > 0) {
-        throw new DomainError(409, `${id} isn't empty. Delete what's under it first.`);
-      }
-      return db.prepare("DELETE FROM groupings WHERE id = ?").run(id).changes > 0;
-    },
-
-    upsertGrouping(g: Grouping): void {
-      db.prepare(
-        `INSERT INTO groupings (id, taxonomy, name, revision, parent_id)
-         VALUES (@id, @taxonomy, @name, @revision, @parentId)
-         ON CONFLICT (id) DO UPDATE SET
-           taxonomy = excluded.taxonomy, name = excluded.name,
-           parent_id = excluded.parent_id`,
-      ).run(g);
     },
 
     /**

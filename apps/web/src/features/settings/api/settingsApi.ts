@@ -2,19 +2,18 @@ import type {
   AttributeDef,
   AttributeDefCreate,
   AttributeDefUpdate,
-  Grouping,
-  GroupingCreate,
-  GroupingUpdate,
+  LabelPrinterSetting,
   PartType,
   PartTypeCreate,
   PartTypeUpdate,
   PreviewColour,
   PreviewColourCreate,
   PreviewColourUpdate,
+  Printer,
 } from "@parts-warehouse/shared";
 import { baseApi } from "@shared/api/baseApi";
 
-// Lists come from partsApi (listPartTypes, listAttributeDefs). Changing a
+// Lists come from catalogApi (listPartTypes, listAttributeDefs). Changing a
 // definition can change parts (deleted values), so parts refetch too.
 export const settingsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -54,17 +53,19 @@ export const settingsApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/preview-colours/${id}`, method: "DELETE" }),
       invalidatesTags: ["PreviewColour"],
     }),
-    createGrouping: build.mutation<Grouping, GroupingCreate>({
-      query: (body) => ({ url: "/groupings", method: "POST", body }),
-      invalidatesTags: ["Grouping"],
+    /** The API machine's printers; refetched each visit (status changes). */
+    listPrinters: build.query<Printer[], void>({
+      query: () => "/printers",
+      keepUnusedDataFor: 0,
     }),
-    updateGrouping: build.mutation<Grouping, { id: string; update: GroupingUpdate }>({
-      query: ({ id, update }) => ({ url: `/groupings/${id}`, method: "PATCH", body: update }),
-      invalidatesTags: ["Grouping"],
+    getLabelPrinter: build.query<LabelPrinterSetting, void>({
+      query: () => "/settings/label-printer",
+      providesTags: ["LabelPrinter"],
     }),
-    deleteGrouping: build.mutation<void, string>({
-      query: (id) => ({ url: `/groupings/${id}`, method: "DELETE" }),
-      invalidatesTags: ["Grouping"],
+    setLabelPrinter: build.mutation<LabelPrinterSetting, LabelPrinterSetting>({
+      query: (body) => ({ url: "/settings/label-printer", method: "PUT", body }),
+      // The label dialog reads the printer from /capabilities.
+      invalidatesTags: ["LabelPrinter", "Capabilities"],
     }),
   }),
 });
@@ -79,7 +80,7 @@ export const {
   useCreatePreviewColourMutation,
   useUpdatePreviewColourMutation,
   useDeletePreviewColourMutation,
-  useCreateGroupingMutation,
-  useUpdateGroupingMutation,
-  useDeleteGroupingMutation,
+  useListPrintersQuery,
+  useGetLabelPrinterQuery,
+  useSetLabelPrinterMutation,
 } = settingsApi;

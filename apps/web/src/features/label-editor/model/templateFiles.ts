@@ -3,9 +3,14 @@ import {
   type LabelTemplateInput,
 } from "@parts-warehouse/shared";
 
-/** Downloads `template` as `<name>.json` (an import-ready template). */
+/**
+ * Downloads `template` as `<name>.json` (an import-ready template), without
+ * its printer: queue names belong to this machine.
+ */
 export function downloadTemplate(template: LabelTemplateInput) {
-  const blob = new Blob([JSON.stringify(template, null, 2)], {
+  const exported = { ...template };
+  delete exported.printer;
+  const blob = new Blob([JSON.stringify(exported, null, 2)], {
     type: "application/json",
   });
   const a = document.createElement("a");

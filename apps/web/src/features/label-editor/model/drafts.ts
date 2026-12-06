@@ -17,9 +17,12 @@ export const isDraft = (template: Pick<LabelTemplate, "id">) =>
 export const blankDraft = () =>
   draftOf({
     name: "New label",
+    subject: "part",
     description: null,
     widthMm: 62,
     heightMm: 29,
+    rotation: 0,
+    printer: null,
     elements: [],
   });
 
@@ -30,14 +33,20 @@ export const duplicateDraft = (template: LabelTemplate) =>
 /** The parts of a template a client sends (and exports). */
 export const toInput = ({
   name,
+  subject = "part",
   description,
   widthMm,
   heightMm,
+  rotation = 0,
+  printer = null,
   elements,
 }: LabelTemplateInput): LabelTemplateInput => ({
   name,
+  subject,
   description,
   widthMm,
   heightMm,
+  rotation,
+  printer,
   elements,
 });

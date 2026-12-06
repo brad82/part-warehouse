@@ -15,14 +15,14 @@ import {
   Typography,
 } from "@mui/material";
 import { Printer } from "lucide-react";
-import type { Part } from "@parts-warehouse/shared";
+import type { LabelData } from "@parts-warehouse/shared";
 import { errorMessage } from "@shared/api/errors";
 import { useListLabelTemplatesQuery } from "../api/labelTemplatesApi";
-import { useLabelPrint, usesRender } from "../model/useLabelPrint";
-import { PrintPortal } from "./PrintPortal";
+import { isPartLabel, useLabelPrint, usesRender } from "../model/useLabelPrint";
 import { TemplateLabel } from "./Templates/TemplateLabel";
 
-type Props = { part: Part; open: boolean; onClose: () => void };
+/** One part, or one or more locations (a label each). */
+type Props = { items: LabelData[]; open: boolean; onClose: () => void };
 
 const EMPTY: never[] = [];
 
@@ -41,21 +41,40 @@ const dialogStyles = {
 };
 
 /** Pick a label template (from the API), copies and render; preview; print. */
-export function LabelDialog({ part, open, onClose }: Props) {
-  const templates = useListLabelTemplatesQuery();
-  const label = useLabelPrint(part, open, templates.data ?? EMPTY);
+export function LabelDialog({ items, open, onClose }: Props) {
+  const subject = isPartLabel(items[0]) ? "part" : "location";
+  const templates = useListLabelTemplatesQuery(undefined, {
+    selectFromResult: (r) => ({
+      ...r,
+      data: r.data?.filter((t) => (t.subject ?? "part") === subject),
+    }),
+  });
+  const label = useLabelPrint(items, open, templates.data ?? EMPTY);
+  const first = items[0];
+  const title =
+    items.length === 1 ? first.code : `${items.length} ${subject}s`;
   const { template } = label;
   const error = errorMessage(templates.error, "Couldn't load label templates.");
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Print label · {part.code}</DialogTitle>
+      <DialogTitle>Print label · {title}</DialogTitle>
       <DialogContent>
         {error ? <Alert severity="error">{error}</Alert> : null}
+        {label.error ? (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {label.error}
+          </Alert>
+        ) : null}
+        {label.sent ? (
+          <Alert severity="success" sx={{ mb: 2 }}>
+            {label.sent}
+          </Alert>
+        ) : null}
         {templates.isLoading ? <LinearProgress /> : null}
         {templates.isSuccess && !template ? (
           <Alert severity="info">
-            No label templates. Make one in Settings → Label templates.
+            No {subject} label templates. Make one in Settings → Label printing.
           </Alert>
         ) : null}
         {template ? (
@@ -85,7 +104,7 @@ export function LabelDialog({ part, open, onClose }: Props) {
                 sx={{ width: 96 }}
                 slotProps={{ htmlInput: { min: 1, max: 50 } }}
               />
-              {usesRender(template) ? (
+              {usesRender(template) && subject === "part" && items.length === 1 ? (
                 <FormControlLabel
                   control={
                     <Checkbox
@@ -110,7 +129,7 @@ export function LabelDialog({ part, open, onClose }: Props) {
             <Box sx={dialogStyles.previewWrap}>
               <Box sx={dialogStyles.preview}>
                 <TemplateLabel
-                  part={part}
+                  part={first}
                   template={template}
                   render={label.render}
                 />
@@ -126,19 +145,11 @@ export function LabelDialog({ part, open, onClose }: Props) {
         <Button
           startIcon={<Printer size={16} />}
           onClick={label.print}
-          disabled={!template || label.rendering}
+          disabled={!template || label.rendering || label.printing}
         >
-          Print
+          {label.printer ? `Print to ${label.printer}` : "Open PDF to print"}
         </Button>
       </DialogActions>
-      {label.printing && template ? (
-        <PrintPortal
-          part={part}
-          template={template}
-          render={label.render}
-          copies={label.copies}
-        />
-      ) : null}
     </Dialog>
   );
 }

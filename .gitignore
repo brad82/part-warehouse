@@ -11,19 +11,14 @@ target/
 coverage/
 .eslintcache
 
-# Local SQLite database (rebuilt with `npm run import`)
-data/*.db
-data/*.db-*
-# Part images uploaded or scraped in the app (PART_IMAGES_DIR)
-data/part-images/
-# Cookies of the supplier-page browser (BROWSER_PROFILE_DIR)
-data/browser-profile/
-data
+# Local data (DATA_DIR): app.json, one folder per project (db, part images,
+# model files) and the supplier-page browser's cookies (BROWSER_PROFILE_DIR)
+data/
 
 # Local HTTPS certs for the Vite dev server
 certs/
 
-# Environment overrides (PORT, HOST, DB_PATH, MODEL_FILES_DIR, PART_IMAGES_DIR, PARTS_INDEX_CSV)
+# Environment overrides (PORT, HOST, DATA_DIR)
 .env
 .env.*
 !.env.example
@@ -43,3 +38,5 @@ Thumbs.db
 
 # Per-installation compose overrides (host paths)
 docker-compose.override.yml
+# Label PDFs written by the CLI
+data/labels/
