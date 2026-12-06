@@ -47,6 +47,12 @@ pub trait Screen {
         Ok(())
     }
 
+    /// Called before F3 (Exit) or F2 / F12 (Cancel) closes this screen.
+    /// False keeps it open, e.g. to warn about unsaved work first.
+    fn leave(&mut self, _action: Action, _form: &mut Form) -> bool {
+        true
+    }
+
     fn draw(&mut self, c: &mut Canvas, ctx: &Ctx);
 
     fn handle(&mut self, action: Action, ctx: &Ctx, form: &mut Form) -> Outcome;

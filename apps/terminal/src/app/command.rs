@@ -3,6 +3,7 @@ use std::str::FromStr;
 use super::adjust_stock::AdjustStock;
 use super::display_part::DisplayPart;
 use super::screen::{Ctx, Nav};
+use super::stock_count::StockCount;
 use super::work_with_parts::WorkWithParts;
 use crate::store::{self, PartCode};
 
@@ -13,6 +14,7 @@ pub enum Command {
     WorkWithParts(String),
     DisplayPart(Option<PartCode>),
     AdjustStock(Option<PartCode>),
+    StockCount,
     SignOff,
 }
 
@@ -35,6 +37,7 @@ impl FromStr for Command {
             "1" | "WRKPRT" => Self::WorkWithParts(arg),
             "2" | "DSPPRT" => Self::DisplayPart(arg.parse().ok()),
             "3" | "ADJSTK" => Self::AdjustStock(arg.parse().ok()),
+            "4" | "STKCNT" => Self::StockCount,
             "90" | "SIGNOFF" => Self::SignOff,
             _ => {
                 if let Ok(code) = input.parse() {
@@ -56,6 +59,7 @@ impl Command {
             Self::WorkWithParts(query) => Nav::push(WorkWithParts::new(ctx.store, query)?),
             Self::DisplayPart(code) => Nav::push(DisplayPart::new(ctx.store, code)?),
             Self::AdjustStock(code) => Nav::push(AdjustStock::new(code)),
+            Self::StockCount => Nav::push(StockCount::new()),
             Self::SignOff => Nav::SignOff,
         })
     }
@@ -81,6 +85,7 @@ mod tests {
             Ok(Command::DisplayPart(code("A01-001-001")))
         );
         assert_eq!("3".parse(), Ok(Command::AdjustStock(None)));
+        assert_eq!("stkcnt".parse(), Ok(Command::StockCount));
         assert_eq!("signoff".parse(), Ok(Command::SignOff));
         assert_eq!(
             "http://x/parts/A01-001-002".parse(),

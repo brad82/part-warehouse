@@ -3,10 +3,11 @@ use super::screen::{Action, Ctx, Outcome, Screen};
 use crate::ui::layout::header;
 use crate::ui::{Canvas, Field, Form, Style};
 
-const ITEMS: [(&str, &str); 4] = [
+const ITEMS: [(&str, &str); 5] = [
     ("1", "Work with parts"),
     ("2", "Display part"),
     ("3", "Adjust stock"),
+    ("4", "Stock count"),
     ("90", "Sign off"),
 ];
 

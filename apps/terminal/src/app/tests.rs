@@ -206,3 +206,103 @@ fn signs_off_with_f3_from_the_menu() {
             .ends_with("Signed off.\r\n")
     );
 }
+
+#[test]
+fn tallies_a_scanned_pile_and_undoes_the_last_scan() {
+    let store = seeded_store();
+    let mut app = start(&store, 26, 16);
+    type_text(&mut app, "4\r");
+    assert!(screen(&app).contains("STOCK COUNT"));
+    for code in ["A01-001-001", "A01-001-001", "A01-001-002", "A01-001-001"] {
+        type_text(&mut app, &format!("{code}\r"));
+    }
+    assert_eq!(app.lines()[14], "A01-001-001 = 3  Grouser 1");
+    assert!(app.lines()[4].contains("A01-001-001") && app.lines()[4].ends_with("3/0"));
+    assert!(app.lines()[6].contains("A01-001-002") && app.lines()[6].ends_with("1/0"));
+
+    press(&mut app, &[Key::F(4), Key::F(4)]);
+    assert_eq!(app.lines()[14], "Undone: A01-001-002 = 0");
+    assert!(app.lines()[4].ends_with("2/0"));
+    assert!(app.lines()[6].trim().is_empty());
+}
+
+#[test]
+fn ignores_scans_that_are_not_known_parts() {
+    let store = seeded_store();
+    let mut app = start(&store, 80, 24);
+    type_text(&mut app, "STKCNT\r");
+    type_text(&mut app, "hello\r");
+    assert_eq!(app.lines()[22].trim_end(), "Not a part code: HELLO");
+    type_text(&mut app, "Z99-999-999\r");
+    assert_eq!(app.lines()[22].trim_end(), "Part Z99-999-999 not found.");
+    assert!(screen(&app).contains("(Nothing scanned)"));
+    press(&mut app, &[Key::F(10)]);
+    assert_eq!(app.lines()[22].trim_end(), "Nothing scanned.");
+}
+
+#[test]
+fn ends_the_count_and_updates_only_the_marked_parts() {
+    let store = seeded_store();
+    let mut app = start(&store, 80, 24);
+    type_text(&mut app, "4\r");
+    type_text(&mut app, "A01-001-001\rA01-001-001\rA01-001-002\r");
+    press(&mut app, &[Key::F(10)]);
+    assert!(screen(&app).contains("1=Update on hand"));
+    type_text(&mut app, "1\r");
+    assert_eq!(on_hand(&store, "A01-001-001"), 2);
+    assert_eq!(on_hand(&store, "A01-001-002"), 0);
+    assert_eq!(app.lines()[22].trim_end(), "1 part updated.");
+    assert!(!screen(&app).contains("A01-001-001"));
+
+    type_text(&mut app, "1\r");
+    assert_eq!(on_hand(&store, "A01-001-002"), 1);
+    assert!(screen(&app).contains("Parts Main Menu"));
+    assert_eq!(app.lines()[22].trim_end(), "1 part updated.");
+}
+
+#[test]
+fn resumes_scanning_from_review_with_the_tally_kept() {
+    let store = seeded_store();
+    let mut app = start(&store, 26, 16);
+    type_text(&mut app, "4\rA01-001-003\r");
+    press(&mut app, &[Key::F(10), Key::F(2)]);
+    assert_eq!(app.lines()[14], "Count resumed.");
+    type_text(&mut app, "A01-001-003\r");
+    assert!(app.lines()[4].ends_with("2/0"));
+}
+
+#[test]
+fn warns_before_exit_drops_an_unsaved_count() {
+    let store = seeded_store();
+    let mut app = start(&store, 26, 16);
+    type_text(&mut app, "4\rA01-001-001\r");
+    press(&mut app, &[Key::F(3)]);
+    assert!(screen(&app).contains("STOCK COUNT"));
+    assert_eq!(app.lines()[14], "Not saved. F3 again exits.");
+    press(&mut app, &[Key::F(3)]);
+    assert!(screen(&app).contains("PARTS MENU"));
+    assert_eq!(on_hand(&store, "A01-001-001"), 0);
+}
+
+fn status(store: &Store, code: &str) -> String {
+    store.part(&code.parse().unwrap()).unwrap().unwrap().status
+}
+
+#[test]
+fn marks_a_part_completed_once_on_hand_covers_a_build() {
+    let store = seeded_store();
+    let mut app = start(&store, 26, 16);
+    type_text(&mut app, "3\rA01-001-001\r11\r");
+    assert_eq!(status(&store, "A01-001-001"), "planned");
+    type_text(&mut app, "A01-001-001\r1\r");
+    assert_eq!(on_hand(&store, "A01-001-001"), 12);
+    assert_eq!(status(&store, "A01-001-001"), "completed");
+
+    // Dropping below a build again leaves it completed.
+    press(&mut app, &[Key::Tab, Key::Backspace]);
+    type_text(&mut app, "I");
+    press(&mut app, &[Key::BackTab]);
+    type_text(&mut app, "A01-001-001\r5\r");
+    assert_eq!(on_hand(&store, "A01-001-001"), 7);
+    assert_eq!(status(&store, "A01-001-001"), "completed");
+}

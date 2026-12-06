@@ -6,6 +6,7 @@ mod command;
 mod display_part;
 mod menu;
 mod screen;
+mod stock_count;
 #[cfg(test)]
 mod tests;
 mod work_with_parts;
@@ -207,7 +208,14 @@ impl<'a> App<'a> {
         let depth = self.stack.len();
         self.top().form.message = None;
 
+        let leaving = depth > 1 && matches!(action, Action::F(2 | 3 | 12));
+        let stay = leaving && {
+            let page = self.top();
+            !page.screen.leave(action, &mut page.form)
+        };
+
         let result = match action {
+            _ if stay => Ok(None),
             // F3 = Exit: back to the menu, or sign off from it.
             Action::F(3) if depth == 1 => Ok(Some(Nav::SignOff)),
             Action::F(3) => {

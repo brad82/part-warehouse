@@ -115,11 +115,16 @@ impl Store {
         stmt.query_map([format!("%{query}%")], summary)?.collect()
     }
 
-    /// Sets the quantity on hand; returns the updated part.
+    /// Sets the quantity on hand, marking the part completed once there are
+    /// enough for a build; returns the updated part. Never sets it back to
+    /// planned: that stays a choice made in the web app.
     pub fn set_on_hand(&self, code: &PartCode, on_hand: i64) -> Result<Option<Part>> {
         self.conn.execute(
-            "UPDATE parts SET on_hand = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-              WHERE code = ?",
+            "UPDATE parts
+                SET on_hand = ?1,
+                    status = CASE WHEN ?1 >= qty_per_build THEN 'completed' ELSE status END,
+                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+              WHERE code = ?2",
             params![on_hand, code.as_str()],
         )?;
         self.part(code)
