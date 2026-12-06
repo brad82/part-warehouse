@@ -334,6 +334,7 @@ mod tests {
             qty_per_build: 1,
             status: String::new(),
             notes: None,
+            location: None,
             attributes: Vec::new(),
         }
     }

@@ -306,3 +306,84 @@ fn marks_a_part_completed_once_on_hand_covers_a_build() {
     assert_eq!(on_hand(&store, "A01-001-001"), 7);
     assert_eq!(status(&store, "A01-001-001"), "completed");
 }
+
+fn add_location(store: &Store, id: &str, name: &str) {
+    store
+        .execute_batch(&format!(
+            "INSERT INTO locations (id, name) VALUES ('{id}', '{name}');"
+        ))
+        .unwrap();
+}
+
+fn location_of(store: &Store, code: &str) -> Option<String> {
+    store
+        .part(&code.parse().unwrap())
+        .unwrap()
+        .unwrap()
+        .location
+        .map(|l| l.id.to_string())
+}
+
+#[test]
+fn fits_the_menu_on_the_smallest_screen() {
+    let store = seeded_store();
+    let app = start(&store, 20, 14);
+    let s = screen(&app);
+    assert!(s.contains(" 5. Put away"));
+    assert!(s.contains("90. Sign off"));
+    assert!(s.contains("===>"));
+}
+
+#[test]
+fn puts_parts_away_after_scanning_a_location() {
+    let store = seeded_store();
+    add_location(&store, "LOC-0001", "Box 1");
+    add_location(&store, "LOC-0002", "Box 2");
+    let mut app = start(&store, 26, 16);
+
+    // A location label on the menu opens put-away into it.
+    type_text(&mut app, "loc-0001\r");
+    assert!(screen(&app).contains("PUT AWAY"));
+    assert!(screen(&app).contains("Box 1"));
+    type_text(&mut app, "A01-001-002\r");
+    assert_eq!(app.lines()[14], "A01-001-002 -> LOC-0001");
+    assert_eq!(location_of(&store, "A01-001-002").as_deref(), Some("LOC-0001"));
+
+    // Another location switches where parts go.
+    type_text(&mut app, "LOC-0002\r");
+    type_text(&mut app, "A01-001-002\r");
+    type_text(&mut app, "A01-001-003\r");
+    assert_eq!(location_of(&store, "A01-001-002").as_deref(), Some("LOC-0002"));
+    assert!(screen(&app).contains("Grouser 3"));
+
+    // Undo puts the last part back where it was (nowhere).
+    press(&mut app, &[Key::F(4)]);
+    assert_eq!(location_of(&store, "A01-001-003"), None);
+    press(&mut app, &[Key::F(4)]);
+    assert_eq!(location_of(&store, "A01-001-002").as_deref(), Some("LOC-0001"));
+}
+
+#[test]
+fn asks_for_a_location_before_parts() {
+    let store = seeded_store();
+    let mut app = start(&store, 26, 16);
+    type_text(&mut app, "5\r");
+    type_text(&mut app, "A01-001-001\r");
+    assert_eq!(app.lines()[14], "Scan a location first.");
+    type_text(&mut app, "LOC-0404\r");
+    assert_eq!(app.lines()[14], "No location LOC-0404.");
+    assert_eq!(location_of(&store, "A01-001-001"), None);
+}
+
+#[test]
+fn shows_a_parts_location() {
+    let store = seeded_store();
+    add_location(&store, "LOC-0007", "Shelf 2");
+    store
+        .execute_batch("UPDATE parts SET location_id = 'LOC-0007' WHERE code = 'A01-001-004';")
+        .unwrap();
+    let mut app = start(&store, 80, 24);
+    type_text(&mut app, "A01-001-004\r");
+    assert!(screen(&app).contains("Shelf 2 LOC-0007"));
+}
+

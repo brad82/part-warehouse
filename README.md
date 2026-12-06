@@ -91,9 +91,11 @@ npm test && npm run typecheck && npm run lint
   dev:terminal` (also part of `npm run dev`) listens on port 2323; try it with
   `telnet localhost 2323` (`brew install telnet`). Unit tests: `npm run
   test:terminal`. Menu: 1 Work with parts (search, page, 2=Adjust,
-  5=Display), 2 Display part, 3 Adjust stock (R=Receive, I=Issue, C=Count).
-  Scan a label on any screen with a scan field. Commands work too:
-  `WRKPRT tracks`, `DSPPRT A01-001-001`, `ADJSTK`, `SIGNOFF`. Keys: F3=Exit,
+  5=Display), 2 Display part, 3 Adjust stock (R=Receive, I=Issue, C=Count),
+  4 Stock count, 5 Put away (scan a location label, then parts, to move
+  them there; F4=Undo). Scan a label on any screen with a scan field; a
+  location label on the menu opens Put away. Commands work too:
+  `WRKPRT tracks`, `DSPPRT A01-001-001`, `ADJSTK`, `PUTAWY LOC-0001`, `SIGNOFF`. Keys: F3=Exit,
   F2=Cancel (F12 and Esc too), F5=Refresh, F7/F8 or PgUp/PgDn=page, Tab=next field.
   Screen size comes from the client, else `TERM_COLS`×`TERM_ROWS` (28×16);
   `TERM_IGNORE_NAWS=1` forces those. `SYSTEM_NAME` (top right of every

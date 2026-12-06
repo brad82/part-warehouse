@@ -1,6 +1,7 @@
 //! The slice of the shared SQLite database the terminal needs. The API owns
 //! the schema (`packages/db`), so the terminal only opens an existing db.
 
+mod location;
 mod part;
 
 use std::path::Path;
@@ -8,6 +9,7 @@ use std::time::Duration;
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, Row, params};
 
+pub use location::{Location, LocationCode};
 pub use part::{Part, PartCode, PartSummary};
 
 pub type Result<T> = rusqlite::Result<T>;
@@ -49,8 +51,9 @@ impl Store {
             .conn
             .query_row(
                 "SELECT p.code, p.name, COALESCE(g.name, p.group_id), p.on_hand,
-                        p.qty_per_build, p.status, p.notes
+                        p.qty_per_build, p.status, p.notes, l.id, l.name
                    FROM parts p LEFT JOIN groupings g ON g.id = p.group_id
+                   LEFT JOIN locations l ON l.id = p.location_id
                   WHERE p.code = ?",
                 [code.as_str()],
                 |r| {
@@ -62,6 +65,7 @@ impl Store {
                         qty_per_build: r.get(4)?,
                         status: r.get(5)?,
                         notes: r.get(6)?,
+                        location: location_from(r.get(7)?, r.get(8)?),
                         attributes: Vec::new(),
                     })
                 },
@@ -115,6 +119,41 @@ impl Store {
         stmt.query_map([format!("%{query}%")], summary)?.collect()
     }
 
+    pub fn location(&self, id: &LocationCode) -> Result<Option<Location>> {
+        self.conn
+            .query_row(
+                "SELECT name FROM locations WHERE id = ?",
+                [id.as_str()],
+                |r| {
+                    Ok(Location {
+                        id: id.clone(),
+                        name: r.get(0)?,
+                    })
+                },
+            )
+            .optional()
+    }
+
+    /// Moves a part into `location` (None: nowhere). Returns the part as it
+    /// was before, or None when there's no such part.
+    pub fn set_location(
+        &self,
+        code: &PartCode,
+        location: Option<&LocationCode>,
+    ) -> Result<Option<Part>> {
+        let Some(before) = self.part(code)? else {
+            return Ok(None);
+        };
+        self.conn.execute(
+            "UPDATE parts
+                SET location_id = ?1,
+                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+              WHERE code = ?2",
+            params![location.map(LocationCode::as_str), code.as_str()],
+        )?;
+        Ok(Some(before))
+    }
+
     /// Sets the quantity on hand, marking the part completed once there are
     /// enough for a build; returns the updated part. Never sets it back to
     /// planned: that stays a choice made in the web app.
@@ -129,6 +168,13 @@ impl Store {
         )?;
         self.part(code)
     }
+}
+
+fn location_from(id: Option<String>, name: Option<String>) -> Option<Location> {
+    Some(Location {
+        id: LocationCode::from_db(id?),
+        name: name?,
+    })
 }
 
 /// Numeric attributes print like the web app (`12.50` → `12.5`).

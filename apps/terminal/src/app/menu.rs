@@ -3,11 +3,12 @@ use super::screen::{Action, Ctx, Outcome, Screen};
 use crate::ui::layout::header;
 use crate::ui::{Canvas, Field, Form, Style};
 
-const ITEMS: [(&str, &str); 5] = [
+const ITEMS: [(&str, &str); 6] = [
     ("1", "Work with parts"),
     ("2", "Display part"),
     ("3", "Adjust stock"),
     ("4", "Stock count"),
+    ("5", "Put away"),
     ("90", "Sign off"),
 ];
 
@@ -32,8 +33,10 @@ impl Screen for Menu {
         } else {
             "Select one of the following:"
         };
-        c.text(3, 0, prompt, Style::Normal);
-        let (first, width) = if narrow { (4, 2) } else { (5, 5) };
+        // Narrow screens start a row higher, so six items and the command
+        // line fit a 14-row handheld.
+        let (prompt_row, first, width) = if narrow { (2, 3, 2) } else { (3, 5, 5) };
+        c.text(prompt_row, 0, prompt, Style::Normal);
         for (i, (n, label)) in ITEMS.iter().enumerate() {
             c.text(
                 first + i,
@@ -48,7 +51,10 @@ impl Screen for Menu {
         } else {
             "Selection, command or part code"
         };
-        c.text(rows - 5, 0, hint, Style::Normal);
+        // The hint gives way on short screens; the ===> line stays.
+        if rows - 5 >= first + ITEMS.len() {
+            c.text(rows - 5, 0, hint, Style::Normal);
+        }
         c.text(rows - 4, 0, "===>", Style::Normal);
         c.field(Field::new("cmd", rows - 4, 5, c.cols() - 6).max(80));
     }

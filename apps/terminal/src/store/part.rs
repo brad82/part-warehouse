@@ -63,6 +63,8 @@ pub struct Part {
     pub qty_per_build: i64,
     pub status: String,
     pub notes: Option<String>,
+    /// Where it's kept, if anywhere.
+    pub location: Option<super::Location>,
     /// Attribute key → display value.
     pub attributes: Vec<(String, String)>,
 }

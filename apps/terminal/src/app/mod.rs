@@ -5,6 +5,7 @@ mod adjust_stock;
 mod command;
 mod display_part;
 mod menu;
+mod put_away;
 mod screen;
 mod stock_count;
 #[cfg(test)]

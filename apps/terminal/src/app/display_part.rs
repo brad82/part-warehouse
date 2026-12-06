@@ -47,6 +47,9 @@ fn detail_items(p: &Part) -> Vec<Detail<'_>> {
         detail("Per bld", "Quantity per build", p.qty_per_build.to_string()),
         detail("Status", "Status", p.status.to_uppercase()),
     ];
+    if let Some(l) = &p.location {
+        items.push(detail("Loc", "Location", format!("{} {}", l.name, l.id)));
+    }
     items.extend(ATTRIBUTES.iter().filter_map(|&(key, short, long)| {
         p.attribute(key).map(|v| detail(short, long, v.to_owned()))
     }));

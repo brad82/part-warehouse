@@ -2,19 +2,21 @@ use std::str::FromStr;
 
 use super::adjust_stock::AdjustStock;
 use super::display_part::DisplayPart;
+use super::put_away::PutAway;
 use super::screen::{Ctx, Nav};
 use super::stock_count::StockCount;
 use super::work_with_parts::WorkWithParts;
-use crate::store::{self, PartCode};
+use crate::store::{self, LocationCode, PartCode};
 
 /// A menu selection (`1`), command (`WRKPRT tracks`, `DSPPRT A01-001-001`)
-/// or bare scanned part code.
+/// or bare scanned part code or location ID.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
     WorkWithParts(String),
     DisplayPart(Option<PartCode>),
     AdjustStock(Option<PartCode>),
     StockCount,
+    PutAway(Option<LocationCode>),
     SignOff,
 }
 
@@ -38,8 +40,13 @@ impl FromStr for Command {
             "2" | "DSPPRT" => Self::DisplayPart(arg.parse().ok()),
             "3" | "ADJSTK" => Self::AdjustStock(arg.parse().ok()),
             "4" | "STKCNT" => Self::StockCount,
+            "5" | "PUTAWY" => Self::PutAway(arg.parse().ok()),
             "90" | "SIGNOFF" => Self::SignOff,
             _ => {
+                // A location label starts putting away into it.
+                if let Ok(id) = input.parse() {
+                    return Ok(Self::PutAway(Some(id)));
+                }
                 if let Ok(code) = input.parse() {
                     return Ok(Self::DisplayPart(Some(code)));
                 }
@@ -60,6 +67,7 @@ impl Command {
             Self::DisplayPart(code) => Nav::push(DisplayPart::new(ctx.store, code)?),
             Self::AdjustStock(code) => Nav::push(AdjustStock::new(code)),
             Self::StockCount => Nav::push(StockCount::new()),
+            Self::PutAway(id) => Nav::push(PutAway::new(ctx.store, id)?),
             Self::SignOff => Nav::SignOff,
         })
     }
@@ -86,6 +94,11 @@ mod tests {
         );
         assert_eq!("3".parse(), Ok(Command::AdjustStock(None)));
         assert_eq!("stkcnt".parse(), Ok(Command::StockCount));
+        assert_eq!("5".parse(), Ok(Command::PutAway(None)));
+        assert_eq!(
+            "loc-0003".parse(),
+            Ok(Command::PutAway("LOC-0003".parse().ok()))
+        );
         assert_eq!("signoff".parse(), Ok(Command::SignOff));
         assert_eq!(
             "http://x/parts/A01-001-002".parse(),
