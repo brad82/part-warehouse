@@ -17,6 +17,8 @@ const part: Part = {
   source: "csv",
   updatedAt: "",
   image: null,
+  locationId: null,
+  locationName: null,
 };
 
 // Dymo 30252, designed landscape and fed narrow edge first.

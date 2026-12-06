@@ -10,6 +10,7 @@ import {
 import { BomContainer, BomStructureContainer } from "@features/bom";
 import { DashboardContainer } from "@features/dashboard";
 import { LabelEditorContainer } from "@features/label-editor";
+import { LocationDetailContainer, LocationsContainer } from "@features/locations";
 import { PartsContainer } from "@features/parts";
 import {
   LabelPrintingContainer,
@@ -40,6 +41,8 @@ export function AppRoutes() {
       <Route path="/dashboard" element={<Navigate to="/" replace />} />
       <Route path="/catalog" element={<LegacyCatalogRedirect />} />
       <Route path="/bom" element={<BomContainer />} />
+      <Route path="/locations" element={<LocationsContainer />} />
+      <Route path="/locations/:id" element={<LocationDetailContainer />} />
       {/* Full-screen editor, outside the padded settings layout. */}
       <Route
         path="/settings/label-templates/:id?"

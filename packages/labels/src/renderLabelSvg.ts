@@ -7,6 +7,7 @@ import {
   type LabelBarcodeElement,
   type LabelElement,
   type LabelFont,
+  type LabelData,
   type LabelImageElement,
   type LabelLayout,
   type Part,
@@ -24,7 +25,6 @@ export const LABEL_FONT_FAMILY: Record<LabelFont, string> = {
 
 const PT_TO_MM = 25.4 / 72;
 
-/** A part field (`code`, `name`, `qtyPerBuild`…) or attribute value, as text. */
 /**
  * Fields worked out from others, usable like any `{field}`. `detail`:
  * bought parts (with a SKU) show the SKU, printed ones colour and material.
@@ -33,20 +33,27 @@ export const DERIVED_FIELDS: Record<string, (part: Part) => string> = {
   detail: (part) => attrText(part, ATTR.sku) || colourMaterial(part),
 };
 
-/** A part field (`code`, `name`…), derived field or attribute value, as text. */
-function fieldValue(part: Part, field: string): string {
+const isPart = (data: LabelData): data is Part => "attributes" in data;
+
+/**
+ * A field of `data` (`code`, `name`…) as text; for a part also a derived
+ * field or attribute value. Unknown fields are "".
+ */
+function fieldValue(data: LabelData, field: string): string {
   const value =
-    field in part
-      ? (part as Record<string, unknown>)[field]
-      : field in DERIVED_FIELDS
-        ? DERIVED_FIELDS[field](part)
-        : part.attributes[field];
+    field in data
+      ? (data as Record<string, unknown>)[field]
+      : !isPart(data)
+        ? null
+        : field in DERIVED_FIELDS
+          ? DERIVED_FIELDS[field](data)
+          : data.attributes[field];
   return value == null ? "" : String(value);
 }
 
-function fill(text: string, part: Part): string {
+function fill(text: string, data: LabelData): string {
   return text.replace(/\{(\w+)\}/g, (_m, field: string) =>
-    fieldValue(part, field),
+    fieldValue(data, field),
   );
 }
 
@@ -80,8 +87,8 @@ function linearLayout(el: LabelBarcodeElement, value: string) {
   };
 }
 
-function renderBarcode(el: LabelBarcodeElement, part: Part): string {
-  const value = fieldValue(part, el.field);
+function renderBarcode(el: LabelBarcodeElement, data: LabelData): string {
+  const value = fieldValue(data, el.field);
   if (!value) return "";
   let svg: string;
   try {
@@ -115,9 +122,9 @@ function renderBarcode(el: LabelBarcodeElement, part: Part): string {
  */
 export function barcodeIssue(
   el: LabelBarcodeElement,
-  part: Part,
+  data: LabelData,
 ): string | null {
-  const value = fieldValue(part, el.field);
+  const value = fieldValue(data, el.field);
   if (!value) return `No ${el.field} value`;
   try {
     barcodeSvg(el, value);
@@ -145,7 +152,7 @@ function outlineRect(el: LabelImageElement): string {
 
 function renderElement(
   el: LabelElement,
-  part: Part,
+  data: LabelData,
   assets: LabelAssets,
 ): string {
   if (el.type === "image") {
@@ -156,9 +163,9 @@ function renderElement(
       : "";
     return image + outlineRect(el);
   }
-  if (el.type === "barcode") return renderBarcode(el, part);
+  if (el.type === "barcode") return renderBarcode(el, data);
   const lines = wrapText(
-    fill(el.text, part),
+    fill(el.text, data),
     el.width,
     el.font,
     el.fontSizePt,
@@ -219,13 +226,13 @@ export function elementBox(el: LabelElement): {
  */
 export function renderElementSvg(
   el: LabelElement,
-  part: Part,
+  data: LabelData,
   assets: LabelAssets = {},
 ): string {
   const { x, y, width, height } = elementBox(el);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" overflow="visible">` +
-    renderElement(el, part, assets) +
+    renderElement(el, data, assets) +
     `</svg>`
   );
 }
@@ -236,14 +243,14 @@ export function renderElementSvg(
  */
 export function renderLabelSvg(
   template: LabelLayout,
-  part: Part,
+  data: LabelData,
   assets: LabelAssets = {},
 ): string {
   const { widthMm: w, heightMm: h } = template;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">` +
     `<rect width="${w}" height="${h}" fill="#fff"/>` +
-    template.elements.map((el) => renderElement(el, part, assets)).join("") +
+    template.elements.map((el) => renderElement(el, data, assets)).join("") +
     `</svg>`
   );
 }

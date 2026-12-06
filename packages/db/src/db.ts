@@ -12,6 +12,10 @@ export function openDb(file: string): Database.Database {
   db.exec(readFileSync(new URL("001_initial.sql", migrationsDir), "utf8"));
   addColumn(db, "label_templates", "rotation", "INTEGER NOT NULL DEFAULT 0");
   addColumn(db, "label_templates", "printer", "TEXT");
+  addColumn(db, "label_templates", "subject", "TEXT NOT NULL DEFAULT 'part'");
+  addColumn(db, "parts", "location_id", "TEXT REFERENCES locations (id)");
+  // After addColumn: older dbs only now have the column.
+  db.exec("CREATE INDEX IF NOT EXISTS parts_location_idx ON parts (location_id)");
   return db;
 }
 

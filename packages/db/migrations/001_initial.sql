@@ -40,6 +40,18 @@ CREATE TABLE IF NOT EXISTS part_type_attributes (
   PRIMARY KEY (part_type_id, attribute_id)
 );
 
+-- Where parts are kept: a box, drawer or shelf bin, each with a printed,
+-- scannable label. IDs run LOC-0001, LOC-0002… within a project; `num`
+-- is AUTOINCREMENT so a deleted location's ID (and printed label) is never
+-- handed to a new one.
+CREATE TABLE IF NOT EXISTS locations (
+  num        INTEGER PRIMARY KEY AUTOINCREMENT,
+  id         TEXT NOT NULL UNIQUE,
+  name       TEXT NOT NULL,
+  notes      TEXT,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
 CREATE TABLE IF NOT EXISTS parts (
   code           TEXT PRIMARY KEY,
   group_id       TEXT NOT NULL REFERENCES groupings (id),
@@ -53,6 +65,7 @@ CREATE TABLE IF NOT EXISTS parts (
   status         TEXT NOT NULL DEFAULT 'planned'
                  CHECK (status IN ('planned', 'completed')),
   source         TEXT NOT NULL DEFAULT 'csv',
+  location_id    TEXT REFERENCES locations (id),
   updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
@@ -132,6 +145,7 @@ CREATE TABLE IF NOT EXISTS label_templates (
   height_mm   REAL NOT NULL,
   rotation    INTEGER NOT NULL DEFAULT 0,  -- 0, 90 or 270: onto the printed page
   printer     TEXT,                        -- CUPS queue; NULL: the default label printer
+  subject     TEXT NOT NULL DEFAULT 'part' CHECK (subject IN ('part', 'location')),
   elements    TEXT NOT NULL,
   builtin     INTEGER NOT NULL DEFAULT 0,
   updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))

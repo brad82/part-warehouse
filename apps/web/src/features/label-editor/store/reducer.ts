@@ -16,6 +16,7 @@ export type TemplateMeta = Omit<LabelTemplate, "elements">;
 export const metaOf = ({
   id,
   name,
+  subject = "part",
   description,
   widthMm,
   heightMm,
@@ -26,6 +27,7 @@ export const metaOf = ({
 }: LabelTemplate): TemplateMeta => ({
   id,
   name,
+  subject,
   description,
   widthMm,
   heightMm,
@@ -86,6 +88,7 @@ export const initialState: State = {
   meta: {
     id: "",
     name: "",
+    subject: "part",
     description: null,
     widthMm: 62,
     heightMm: 29,

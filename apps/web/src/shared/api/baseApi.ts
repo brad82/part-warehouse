@@ -15,6 +15,7 @@ export const baseApi = createApi({
     "Capabilities",
     "LabelPrinter",
     "Project",
+    "Location",
   ],
   endpoints: () => ({}),
 });

@@ -93,6 +93,8 @@ const part: Part = {
   source: "csv",
   updatedAt: "",
   image: null,
+  locationId: null,
+  locationName: null,
 };
 
 describe("measureText", () => {

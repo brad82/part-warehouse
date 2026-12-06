@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   Alert,
   Box,
@@ -11,14 +11,18 @@ import {
   Typography,
 } from "@mui/material";
 import { CameraOff } from "lucide-react";
+import type { ScanResult } from "@parts-warehouse/shared";
 import { useCameraScanner } from "../model/useCameraScanner";
 import { useScanLookup } from "../model/useScanLookup";
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  lookup: (code: string) => Promise<boolean>;
-  onFound: (code: string) => void;
+  lookup: (scan: ScanResult) => Promise<boolean>;
+  onFound: (scan: ScanResult) => void | Promise<void>;
+  title?: string;
+  /** Shown above the camera, e.g. the put-away target and last move. */
+  status?: ReactNode;
 };
 
 const scanStyles = {
@@ -53,13 +57,20 @@ const scanStyles = {
  * overrides plain `autoFocus`), never disabled, cleared after every submit,
  * and any keystroke landing elsewhere in the dialog is redirected to it.
  */
-export function ScanDialog({ open, onClose, lookup, onFound }: Props) {
+export function ScanDialog({
+  open,
+  onClose,
+  lookup,
+  onFound,
+  title = "Scan a label",
+  status,
+}: Props) {
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const focusInput = () => inputRef.current?.focus();
-  const scan = useScanLookup(lookup, (code) => {
+  const scan = useScanLookup(lookup, (found) => {
     setText("");
-    onFound(code);
+    return onFound(found);
   });
   const camera = useCameraScanner(open, (t) => void scan.handle(t));
 
@@ -94,8 +105,9 @@ export function ScanDialog({ open, onClose, lookup, onFound }: Props) {
       onKeyDown={redirectKeys}
       slotProps={{ transition: { onEntered: focusInput } }}
     >
-      <DialogTitle>Scan a part label</DialogTitle>
+      <DialogTitle>{title}</DialogTitle>
       <DialogContent>
+        {status}
         <Box sx={scanStyles.video}>
           <video ref={camera.videoRef} muted playsInline />
           {camera.state === "unavailable" ? (
@@ -120,8 +132,8 @@ export function ScanDialog({ open, onClose, lookup, onFound }: Props) {
             inputRef={inputRef}
             fullWidth
             size="small"
-            label="Part code"
-            placeholder="A01-001-001"
+            label="Part or location code"
+            placeholder="A01-001-001 or LOC-0001"
             value={text}
             onChange={(e) => setText(e.target.value)}
             slotProps={{ htmlInput: { autoComplete: "off", spellCheck: false } }}

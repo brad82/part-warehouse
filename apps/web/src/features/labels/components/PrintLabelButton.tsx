@@ -11,7 +11,7 @@ export function PrintLabelButton({ part }: { part: Part }) {
       <Button variant="outlined" startIcon={<Printer size={16} />} onClick={() => setOpen(true)}>
         Print label
       </Button>
-      {open ? <LabelDialog part={part} open={open} onClose={() => setOpen(false)} /> : null}
+      {open ? <LabelDialog items={[part]} open={open} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

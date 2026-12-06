@@ -24,6 +24,9 @@ type PartRow = {
   on_hand: number;
   status: Part["status"];
   source: string;
+  location_id: string | null;
+  /** Joined from locations. */
+  location_name: string | null;
   updated_at: string;
 };
 
@@ -56,6 +59,8 @@ function toPart(
     source: row.source,
     updatedAt: row.updated_at,
     image: image ? toPartImage(image) : null,
+    locationId: row.location_id,
+    locationName: row.location_name,
   };
 }
 
@@ -68,7 +73,14 @@ const partUpdateColumns: Record<Exclude<keyof PartUpdate, "attributes">, string>
   notes: "notes",
   onHand: "on_hand",
   status: "status",
+  locationId: "location_id",
 };
+
+/** Parts with their location's name. */
+const SELECT_PARTS = `
+  SELECT p.*, l.name AS location_name
+    FROM parts p
+    LEFT JOIN locations l ON l.id = p.location_id`;
 
 const SELECT_ATTRIBUTES = `
   SELECT pa.part_code, d.key, d.data_type, pa.value
@@ -91,6 +103,12 @@ export function partsRepository(db: Database.Database) {
   const assertPartType = (id: string) => {
     if (!db.prepare("SELECT 1 FROM part_types WHERE id = ?").get(id)) {
       throw new DomainError(400, `Unknown part type "${id}"`);
+    }
+  };
+
+  const assertLocation = (id: string) => {
+    if (!db.prepare("SELECT 1 FROM locations WHERE id = ?").get(id)) {
+      throw new DomainError(400, `Unknown location "${id}"`);
     }
   };
 
@@ -149,7 +167,7 @@ export function partsRepository(db: Database.Database) {
         toPart(row, attributes.get(row.code), images.get(row.code));
       if (!q) {
         return db
-          .prepare<[], PartRow>("SELECT * FROM parts ORDER BY code")
+          .prepare<[], PartRow>(`${SELECT_PARTS} ORDER BY p.code`)
           .all()
           .map(withAttributes);
       }
@@ -158,10 +176,11 @@ export function partsRepository(db: Database.Database) {
       const like = `%${q}%`;
       return db
         .prepare<{ like: string }, PartRow>(
-          `SELECT p.* FROM parts p
+          `${SELECT_PARTS}
              JOIN groupings g ON g.id = p.group_id
              LEFT JOIN groupings s ON s.id = g.parent_id
             WHERE p.code LIKE @like OR p.name LIKE @like OR p.notes LIKE @like
+               OR p.location_id LIKE @like OR l.name LIKE @like
                OR g.name LIKE @like OR s.name LIKE @like
                OR EXISTS (SELECT 1 FROM part_attributes pa
                            WHERE pa.part_code = p.code AND pa.value LIKE @like)
@@ -173,7 +192,7 @@ export function partsRepository(db: Database.Database) {
 
     getPart(code: string): Part | null {
       const row = db
-        .prepare<[string], PartRow>("SELECT * FROM parts WHERE code = ?")
+        .prepare<[string], PartRow>(`${SELECT_PARTS} WHERE p.code = ?`)
         .get(code);
       if (!row) return null;
       const attributes = foldAttributes(
@@ -191,6 +210,7 @@ export function partsRepository(db: Database.Database) {
       if (!this.getPart(code)) return null;
       const { attributes, ...core } = update;
       if (core.partTypeId !== undefined) assertPartType(core.partTypeId);
+      if (core.locationId) assertLocation(core.locationId);
       const entries = Object.entries(core).filter(
         ([, value]) => value !== undefined,
       ) as [Exclude<keyof PartUpdate, "attributes">, unknown][];
