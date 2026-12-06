@@ -1,0 +1,13 @@
+{
+  "name": "Location label",
+  "subject": "location",
+  "description": "For boxes, drawers and shelves: QR of the location ID, its name and ID · Dymo LabelWriter 450 · 1⅛×3½in address label (30252) · 88.9×27.69mm, turned 90° onto the driver page",
+  "widthMm": 88.9,
+  "heightMm": 27.686,
+  "rotation": 90,
+  "elements": [
+    { "type": "barcode", "symbology": "qrcode", "field": "code", "x": 3.35, "y": 3.35, "width": 21, "height": 21 },
+    { "type": "text", "text": "{name}", "x": 27.5, "y": 11.4, "width": 58, "font": "sans-bold", "fontSizePt": 16, "lineHeight": 6.4, "maxLines": 2 },
+    { "type": "text", "text": "{code}", "x": 27.5, "y": 23.6, "width": 58, "font": "mono-bold", "fontSizePt": 12, "lineHeight": 4.6, "maxLines": 1 }
+  ]
+}

@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useDispatch, useSelect } from "@wordpress/data";
 import type {
+  LabelData,
   LabelTemplate,
   LabelTemplateInput,
   Part,
   Printer,
 } from "@parts-warehouse/shared";
 import type { FieldOption } from "./model/CanvasContext";
+import { SAMPLE_LOCATION } from "./model/fields";
 import { store } from "./store";
 
 type Data = {
@@ -63,12 +65,19 @@ export function useLabelEditorData(): Data {
   return data;
 }
 
-/** The sample part's record, if parts have loaded. */
-export function useSamplePart(): Part | null {
+/**
+ * The sample part's record, if parts have loaded; a sample location for a
+ * location template.
+ */
+export function useSamplePart(): LabelData | null {
   const { parts } = useLabelEditorData();
-  const partCode = useSelect(
-    (select) => select(store).getSample().partCode,
+  const { partCode, subject } = useSelect(
+    (select) => ({
+      partCode: select(store).getSample().partCode,
+      subject: select(store).getMeta().subject,
+    }),
     [],
   );
+  if (subject === "location") return SAMPLE_LOCATION;
   return parts.find((p) => p.code === partCode) ?? null;
 }

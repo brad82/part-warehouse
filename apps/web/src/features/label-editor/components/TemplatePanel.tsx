@@ -8,7 +8,7 @@ import {
 } from "@wordpress/components";
 import { useDispatch, useSelect } from "@wordpress/data";
 import { renderLabelSvg } from "@parts-warehouse/labels";
-import type { LabelRotation } from "@parts-warehouse/shared";
+import type { LabelRotation, LabelSubject } from "@parts-warehouse/shared";
 import { Svg } from "@features/labels";
 import { useLabelEditorData, useSamplePart } from "../LabelEditorDataProvider";
 import { MmControl } from "../blocks/controls/MmControl";
@@ -34,6 +34,22 @@ function LabelSettings() {
         value={meta.name}
         onChange={(name) => setMeta({ name })}
       />
+      <div className="label-inspector__gap">
+        <SelectControl
+          __next40pxDefaultSize
+          __nextHasNoMarginBottom
+          label="Labels"
+          help="Part labels print part fields; location labels print a location's ID, name and notes."
+          value={meta.subject ?? "part"}
+          options={[
+            { value: "part", label: "Parts" },
+            { value: "location", label: "Locations" },
+          ]}
+          onChange={(subject) =>
+            setMeta({ subject: subject as LabelSubject })
+          }
+        />
+      </div>
       <div className="label-inspector__grid label-inspector__gap">
         <MmControl
           label="Width (mm)"
@@ -163,10 +179,12 @@ function PrintPreview() {
 
 /** Template tab: label settings, preview data, printer settings and the print preview. */
 export function TemplatePanel() {
+  const subject = useSelect((select) => select(store).getMeta().subject, []);
   return (
     <>
       <LabelSettings />
-      <PreviewData />
+      {/* Location templates preview a sample location. */}
+      {subject === "location" ? null : <PreviewData />}
       <PrinterSettings />
       <PrintPreview />
     </>

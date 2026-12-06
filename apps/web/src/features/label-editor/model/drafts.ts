@@ -17,6 +17,7 @@ export const isDraft = (template: Pick<LabelTemplate, "id">) =>
 export const blankDraft = () =>
   draftOf({
     name: "New label",
+    subject: "part",
     description: null,
     widthMm: 62,
     heightMm: 29,
@@ -32,6 +33,7 @@ export const duplicateDraft = (template: LabelTemplate) =>
 /** The parts of a template a client sends (and exports). */
 export const toInput = ({
   name,
+  subject = "part",
   description,
   widthMm,
   heightMm,
@@ -40,6 +42,7 @@ export const toInput = ({
   elements,
 }: LabelTemplateInput): LabelTemplateInput => ({
   name,
+  subject,
   description,
   widthMm,
   heightMm,

@@ -157,4 +157,46 @@ describe("labels routes", () => {
     });
     expect(res.statusCode).toBe(409);
   });
+  it("prints location labels, alone or several at once", async () => {
+    await start(false);
+    await app.inject({ method: "POST", url: "/locations", payload: { name: "Box 1" } });
+    await app.inject({ method: "POST", url: "/locations", payload: { name: "Box 2" } });
+    const one = await app.inject({
+      method: "POST",
+      url: "/labels/pdf",
+      payload: { code: "LOC-0001", templateId: "location" },
+    });
+    expect(one.statusCode).toBe(200);
+    expect(pdfPages(one.rawPayload)).toBe(1);
+    const both = await app.inject({
+      method: "POST",
+      url: "/labels/pdf",
+      payload: { codes: ["LOC-0001", "LOC-0002"], templateId: "location", copies: 2 },
+    });
+    expect(both.statusCode).toBe(200);
+    expect(pdfPages(both.rawPayload)).toBe(4);
+  });
+
+  it("refuses a template meant for the other kind of label", async () => {
+    await start(false);
+    await app.inject({ method: "POST", url: "/locations", payload: { name: "Box 1" } });
+    const partOnLocation = await app.inject({
+      method: "POST",
+      url: "/labels/pdf",
+      payload: { code: "LOC-0001", templateId: "bag" },
+    });
+    expect(partOnLocation.statusCode).toBe(400);
+    const locationOnPart = await app.inject({
+      method: "POST",
+      url: "/labels/pdf",
+      payload: { code: "A01-001-001", templateId: "location" },
+    });
+    expect(locationOnPart.statusCode).toBe(400);
+    const missing = await app.inject({
+      method: "POST",
+      url: "/labels/pdf",
+      payload: { code: "LOC-0009", templateId: "location" },
+    });
+    expect(missing.statusCode).toBe(404);
+  });
 });

@@ -8,6 +8,7 @@ import {
   partImagesRepository,
   partsRepository,
   previewColoursRepository,
+  locationsRepository,
   settingsRepository,
   type SettingsRepository,
 } from "@parts-warehouse/db";
@@ -31,6 +32,7 @@ import { labelsRoutes } from "./routes/labels-routes.js";
 import { partImagesRoutes } from "./routes/part-images-routes.js";
 import { partsRoutes } from "./routes/parts-routes.js";
 import { previewColoursRoutes } from "./routes/preview-colours-routes.js";
+import { locationsRoutes } from "./routes/locations-routes.js";
 import { printersRoutes } from "./routes/printers-routes.js";
 import { projectsRoutes } from "./routes/projects-routes.js";
 import { live } from "./projects/live.js";
@@ -71,6 +73,7 @@ function repositories(db: Database.Database, labelTemplatesDir: string) {
     images: partImagesRepository(db),
     groupings: groupingsRepository(db),
     colours: previewColoursRepository(db),
+    locations: locationsRepository(db),
     templates,
   };
 }
@@ -145,7 +148,15 @@ export async function buildServer(options: Options) {
     colours: live(() => active().colours),
   });
   await app.register(labelTemplatesRoutes, { templates });
-  await app.register(labelsRoutes, { repo, templates, settings, printSystem });
+  const locations = live(() => active().locations);
+  await app.register(locationsRoutes, { locations, repo });
+  await app.register(labelsRoutes, {
+    repo,
+    locations,
+    templates,
+    settings,
+    printSystem,
+  });
   await app.register(printersRoutes, { settings, printSystem });
   return app;
 }

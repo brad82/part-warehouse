@@ -35,6 +35,7 @@ describe("label templates routes", () => {
       list.map((t: { id: string; builtin: boolean }) => [t.id, t.builtin]),
     ).toEqual([
       ["bag", true],
+      ["location", true],
       ["small", true],
     ]);
     const small = (await app.inject("/label-templates/small")).json();

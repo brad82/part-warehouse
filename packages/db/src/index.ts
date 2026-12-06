@@ -8,3 +8,4 @@ export * from "./repositories/previewColoursRepository.js";
 export * from "./labelTemplateFiles.js";
 export * from "./repositories/labelTemplatesRepository.js";
 export * from "./repositories/settingsRepository.js";
+export * from "./repositories/locationsRepository.js";

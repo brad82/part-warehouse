@@ -3,8 +3,8 @@ import SVGtoPDF from "svg-to-pdfkit";
 import { labelPageSize, renderLabelSvg } from "@parts-warehouse/labels";
 import {
   type LabelAssets,
+  type LabelData,
   type LabelLayout,
-  type Part,
 } from "@parts-warehouse/shared";
 
 const MM_TO_PT = 72 / 25.4;
@@ -19,17 +19,17 @@ function pdfFont(family: string, bold: boolean): string {
  * One label per page, for label printers (Dymo, Brother) that feed a label
  * per page. A rotated template turns onto a page of its size on its side:
  * at 90 the label's top edge runs down the page's right side, at 270 down
- * its left. Returns the PDF and page count. `assets` gives each part's
- * images (e.g. its render).
+ * its left. Returns the PDF and page count. `parts` may be locations too;
+ * `assets` gives each one's images (e.g. a part's render).
  */
-export function renderLabelsPdf(
-  parts: Part[],
+export function renderLabelsPdf<T extends LabelData>(
+  parts: T[],
   {
     template,
     assets,
   }: {
     template: LabelLayout;
-    assets?: (part: Part) => LabelAssets;
+    assets?: (item: T) => LabelAssets;
   },
 ): Promise<{ pdf: Buffer; pages: number }> {
   const w = template.widthMm * MM_TO_PT;

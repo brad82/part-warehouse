@@ -4,6 +4,8 @@
  * produce and read them.
  */
 
+import type { Part } from "../schemas.js";
+
 /** Fonts with known metrics; each maps to a standard PDF font. */
 export type LabelFont = "sans" | "sans-bold" | "mono-bold";
 
@@ -105,9 +107,25 @@ export type LabelLayout = {
   elements: LabelElement[];
 };
 
+/** A location's label fields: `{code}` is its ID, as on part labels. */
+export type LocationLabelData = {
+  code: string;
+  name: string;
+  notes: string | null;
+};
+
+/** What renders onto a label: a part, or a location's fields. */
+export type LabelData = Part | LocationLabelData;
+
+/** What a template labels: a part, or a storage location. */
+export const LABEL_SUBJECTS = ["part", "location"] as const;
+export type LabelSubject = (typeof LABEL_SUBJECTS)[number];
+
 /** A template as clients create or replace it. */
 export type LabelTemplateInput = LabelLayout & {
   name: string;
+  /** "part" when absent. Decides the `{field}`s it can use. */
+  subject?: LabelSubject;
   /** Stock / printer notes shown when choosing a template. */
   description: string | null;
   /** CUPS queue this template prints to; null or absent: the default label printer. */

@@ -9,7 +9,7 @@ import {
 import { useDispatch, useSelect } from "@wordpress/data";
 import { useLabelEditorData, useSamplePart } from "../LabelEditorDataProvider";
 import { CanvasContext, type CanvasEnv } from "../model/CanvasContext";
-import { FIELD_NAMES_PART } from "../model/fields";
+import { FIELD_NAMES_PART, LOCATION_FIELDS } from "../model/fields";
 import { store } from "../store";
 
 /**
@@ -53,9 +53,9 @@ export function EditorCanvas() {
       scale,
       part: sample.showFields || !part ? FIELD_NAMES_PART : part,
       assets: { render: sample.render },
-      fields,
+      fields: meta.subject === "location" ? LOCATION_FIELDS : fields,
     }),
-    [scale, sample.showFields, sample.render, part, fields],
+    [scale, sample.showFields, sample.render, part, fields, meta.subject],
   );
 
   return (

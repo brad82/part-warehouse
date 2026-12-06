@@ -1,4 +1,8 @@
-import type { AttributeDef, Part } from "@parts-warehouse/shared";
+import type {
+  AttributeDef,
+  LocationLabelData,
+  Part,
+} from "@parts-warehouse/shared";
 import type { FieldOption } from "./CanvasContext";
 
 /** Part fields a label can print, in menu order. */
@@ -14,6 +18,20 @@ const PART_FIELDS: FieldOption[] = [
   { value: "status", label: "Status" },
   { value: "notes", label: "Notes" },
 ];
+
+/** A location label's fields: `code` is the location ID. */
+export const LOCATION_FIELDS: FieldOption[] = [
+  { value: "code", label: "Location ID" },
+  { value: "name", label: "Name" },
+  { value: "notes", label: "Notes" },
+];
+
+/** What a location template shows on the canvas. */
+export const SAMPLE_LOCATION: LocationLabelData = {
+  code: "LOC-0001",
+  name: "Shelf 2 / Bin 5",
+  notes: null,
+};
 
 export function fieldOptions(defs: AttributeDef[]): FieldOption[] {
   const attributes = [...defs]

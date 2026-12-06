@@ -7,6 +7,16 @@ export const partCodeSchema = z
   .string()
   .regex(new RegExp(`^${PART_CODE_PATTERN.source}$`), "Invalid part code");
 
+/**
+ * Storage location ID: LOC- and at least four digits. Never matches a part
+ * code, so a scan tells the two apart.
+ */
+export const LOCATION_CODE_PATTERN = /LOC-\d{4,}/;
+
+export const locationIdSchema = z
+  .string()
+  .regex(new RegExp(`^${LOCATION_CODE_PATTERN.source}$`), "Invalid location ID");
+
 export const partStatusSchema = z.enum(["planned", "completed"]);
 
 export const taxonomySchema = z.enum(["module", "subassembly", "group"]);
@@ -152,6 +162,9 @@ export const partSchema = z.object({
   source: z.string(),
   updatedAt: z.string(),
   image: partImageSchema.nullable(),
+  /** Where the part is stored, if anywhere. */
+  locationId: locationIdSchema.nullable(),
+  locationName: z.string().nullable(),
 });
 
 /**
@@ -168,6 +181,7 @@ export const partUpdateSchema = partSchema
     notes: true,
     onHand: true,
     status: true,
+    locationId: true,
   })
   .extend({
     attributes: z.record(z.string(), attributeValueSchema.nullable()),
@@ -194,6 +208,39 @@ export const partCodeParamsSchema = z.object({ code: partCodeSchema });
 export const groupingIdParamsSchema = z.object({ id: z.string() });
 export const partTypeIdParamsSchema = z.object({ id: z.string() });
 export const attributeIdParamsSchema = z.object({ id: z.coerce.number().int() });
+
+/** A place parts are kept: a box, a drawer, a shelf bin. */
+export const locationSchema = z.object({
+  id: locationIdSchema,
+  name: z.string(),
+  notes: z.string().nullable(),
+  /** Parts stored here. */
+  partCount: z.number().int().nonnegative(),
+  updatedAt: z.string(),
+});
+
+export const locationCreateSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  notes: z.string().trim().nullable().optional(),
+});
+
+export const locationUpdateSchema = locationCreateSchema.partial();
+
+export const locationIdParamsSchema = z.object({ id: locationIdSchema });
+
+/** Moves a part into a location (by scan or by picking it). */
+export const locationPutAwaySchema = z.object({ code: partCodeSchema });
+
+export type Location = z.infer<typeof locationSchema>;
+export type LocationCreate = z.infer<typeof locationCreateSchema>;
+export type LocationUpdate = z.infer<typeof locationUpdateSchema>;
+/** A location and the parts stored in it. */
+export type LocationDetail = Location & { parts: Part[] };
+/** A part just put away, and where it was before (null: nowhere). */
+export type PutAwayResult = {
+  part: Part;
+  from: { id: string; name: string } | null;
+};
 
 export type PartStatus = z.infer<typeof partStatusSchema>;
 export type Taxonomy = z.infer<typeof taxonomySchema>;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { LabelTemplate, Part } from "@parts-warehouse/shared";
+import type { LabelData, LabelTemplate } from "@parts-warehouse/shared";
 import { useGetCapabilitiesQuery } from "@shared/api/capabilitiesApi";
 import { errorMessage } from "@shared/api/errors";
 import { fetchLabelPdf, usePrintLabelMutation } from "../api/labelsApi";
@@ -10,17 +10,25 @@ import { renderPartPreview } from "./renderPartPreview";
 export const usesRender = (template: LabelTemplate) =>
   template.elements.some((el) => el.type === "image");
 
+/** A part has attributes; a location's label data doesn't. */
+export const isPartLabel = (item: LabelData) => "attributes" in item;
+
 /**
  * Owns the label dialog's choices (template, copies, 3D render) and
  * printing. The API renders the PDF; with a server printer it prints it
  * too, otherwise it opens in a new tab to print from the browser.
- * `templates` come from the API; until they load there is no template.
+ * `items` are one part, or one or more locations (`copies` each);
+ * `templates` come from the API, already those for their subject. Until
+ * they load there is no template.
  */
 export function useLabelPrint(
-  part: Part,
+  items: LabelData[],
   open: boolean,
   templates: LabelTemplate[],
 ) {
+  // Only a single part has a 3D render to print.
+  const partCode =
+    items.length === 1 && isPartLabel(items[0]) ? items[0].code : null;
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [copies, setCopies] = useState(1);
   const [includeRender, setIncludeRender] = useState(true);
@@ -36,13 +44,14 @@ export function useLabelPrint(
     templates.find((t) => t.id === templateId) ?? templates[0] ?? null;
   // The template's own printer, else the default (as the API picks).
   const printer = template?.printer ?? defaultPrinter;
-  const wantsRender = !!template && usesRender(template) && includeRender;
+  const wantsRender =
+    !!partCode && !!template && usesRender(template) && includeRender;
 
   useEffect(() => {
-    if (!open || !wantsRender) return;
+    if (!open || !wantsRender || !partCode) return;
     let cancelled = false;
     setRendering(true);
-    renderPartPreview(part.code).then((url) => {
+    renderPartPreview(partCode).then((url) => {
       if (cancelled) return;
       setRender(url);
       setRendering(false);
@@ -50,12 +59,13 @@ export function useLabelPrint(
     return () => {
       cancelled = true;
     };
-  }, [open, wantsRender, part.code]);
+  }, [open, wantsRender, partCode]);
 
   const print = async () => {
     if (!template) return;
+    const codes = items.map((i) => i.code);
     const request = {
-      code: part.code,
+      ...(codes.length === 1 ? { code: codes[0] } : { codes }),
       templateId: template.id,
       copies,
       render: wantsRender ? render : null,
@@ -66,7 +76,8 @@ export function useLabelPrint(
     try {
       if (printer) {
         await printLabel(request).unwrap();
-        setSent(`Sent ${copies} label${copies === 1 ? "" : "s"} to ${printer}.`);
+        const n = copies * codes.length;
+        setSent(`Sent ${n} label${n === 1 ? "" : "s"} to ${printer}.`);
       } else {
         await openPdf(fetchLabelPdf(request));
       }
