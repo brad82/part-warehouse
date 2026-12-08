@@ -101,7 +101,7 @@ npm test && npm run typecheck && npm run lint
   `TERM_IGNORE_NAWS=1` forces those. `SYSTEM_NAME` (top right of every
   screen) defaults to `SCDEV` locally and `SCPROD` in Docker. No sign-on, so anyone on the LAN can
   connect and change stock.
-- Wavelink TE on the MC9090: new Telnet VT session, emulation VT220, host =
+- TekTerm on the MC9090: new Telnet VT session, emulation VT220, host =
   the Mac's LAN IP, port 2323 (23 with Docker). Set the scanner to send
   Enter after each barcode.
 
